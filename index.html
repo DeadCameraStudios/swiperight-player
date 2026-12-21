@@ -81,7 +81,8 @@
 <script src="https://player.vimeo.com/api/player.js"></script>
 <script>
 /* ===== Config ===== */
-const SHOP_URL = "https://shop.swiperight.film/supporters";   // membership / unlock page
+const SHOP_URL = "https://dead-camera-studios-shop.fourthwall.com/supporters";   // membership / unlock page
+const SERIES_URL = "https://dead-camera-studios-shop.fourthwall.com/supporters/videos/series/9430?order=asc";   // members watch here, Ep 0→51
 const FREE = [                                                // Episode number -> Vimeo video ID
   [0,"1257143024"],[1,"1257143025"],[2,"1257143023"],[3,"1257143026"],[4,"1257143207"],
   [5,"1257143334"],[6,"1257143349"],[7,"1257143389"],[8,"1257143519"],[9,"1257143788"],[10,"1257143805"]
@@ -121,7 +122,7 @@ pw.innerHTML = `
   <p>Dixie and Wyatt's first date just turned into a getaway. Unlock the rest of Season 1 and see how far they run.</p>
   <ul class="perks"><li>✓ All ${TOTAL - 10} remaining episodes</li><li>✓ Watch on any device</li><li>✓ Cancel anytime</li></ul>
   <a class="cta" href="${SHOP_URL}">Unlock Season 1<small>$6.99 · Apple Pay accepted</small></a>
-  <div class="fine">Already a member? <a href="${SHOP_URL}">Log in to keep watching</a></div>`;
+  <div class="fine">Already a member? <a href="${SERIES_URL}">Log in to keep watching</a></div>`;
 feed.appendChild(pw);
 
 /* ===== Players ===== */
