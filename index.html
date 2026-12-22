@@ -147,6 +147,8 @@ function syncMute(){
   document.querySelector('#snd .ico').textContent = (v.muted || v.volume === 0) ? '🔇' : '🔊';
 }
 v.addEventListener('volumechange', syncMute);
+// Safety net: if the video host can't be reached, fall back to the Vimeo version
+v.addEventListener('error', ()=>{ if (v.error && (v.error.code===2||v.error.code===4)) location.replace('/v.html' + location.hash); });
 v.addEventListener('play', ()=>{ B.classList.remove('paused'); syncMute(); });
 v.addEventListener('pause', ()=>{ if (!B.classList.contains('onpaywall') && !v.ended) B.classList.add('paused'); });
 v.addEventListener('waiting', ()=> stage.classList.add('loading'));
