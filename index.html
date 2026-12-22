@@ -98,6 +98,8 @@
   #picker .name{font-weight:500;line-height:1.3;padding-right:10px}
   #picker .name b{font-weight:700}
   #picker button:hover,#picker a:hover{background:rgba(255,255,255,.08)}
+  #picker a.ig{margin-top:6px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12);border-radius:0 0 10px 10px}
+  #picker a.ig img{width:22px;height:22px;display:block}
   #picker button.cur{background:var(--red)}
   #picker button .tag{font-size:12px;font-weight:700}
   #picker button .tag.free{color:#7dffb0}
@@ -492,7 +494,7 @@ function openLang(){
   const row = (k,val,label,on)=>`<button data-${k}="${val}" class="${on?'cur':''}">${label}<span class="tag">${on?'✓':''}</span></button>`;
   panel.innerHTML = `<div class="sec">${T('Subtitles','Subtítulos')}</div>` + row('sub','off',T('Off','Desactivados'),subLang==='off') + row('sub','es','Español',subLang==='es') + row('sub','en','English',subLang==='en')
     + `<div class="sec">${T('Site language','Idioma del sitio')}</div>` + row('site','es','Español',LANG==='es') + row('site','en','English',LANG==='en')
-    + `<div class="sec">${T('Follow us','Síguenos')}</div><a class="ig" href="https://www.instagram.com/deadcamerastudios/" target="_blank" rel="noopener">Instagram<span class="tag">@deadcamerastudios ↗</span></a>`;
+    + `<a class="ig" href="https://www.instagram.com/deadcamerastudios/" target="_blank" rel="noopener"><span>${T('Follow Us','Síguenos')}</span><img src="/instagram.svg" alt="Instagram" width="22" height="22"></a>`;
   B.classList.add('picking');
 }
 feed.addEventListener('click', e=>{ if (e.target.closest('.cc')){ e.stopPropagation(); openLang(); } }, true);
