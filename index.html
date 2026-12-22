@@ -53,7 +53,25 @@
        background:linear-gradient(180deg,rgba(0,0,0,.55),transparent)}
   .brand{display:block;height:44px;width:auto;filter:drop-shadow(0 1px 6px rgba(0,0,0,.6))}
   @media (min-width:700px){.brand{height:56px}}
-  .ep{font-size:13px;font-weight:700;background:rgba(0,0,0,.45);padding:6px 10px;border-radius:999px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .ep{font:inherit;font-size:13px;font-weight:700;color:#fff;background:rgba(0,0,0,.45);padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);
+       backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:6px}
+  .ep .car{font-size:10px;opacity:.8}
+  /* Episode picker */
+  #picker{position:fixed;inset:0;z-index:20;display:none}
+  body.picking #picker{display:block}
+  #picker .scrim{position:absolute;inset:0;background:rgba(0,0,0,.35)}
+  #picker .panel{position:absolute;right:12px;top:calc(max(14px, env(safe-area-inset-top)) + 46px);width:220px;max-height:min(60vh,440px);overflow-y:auto;
+     background:rgba(16,16,20,.96);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:6px;box-shadow:0 20px 50px rgba(0,0,0,.6);
+     -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  #picker .sec{font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.55;padding:10px 10px 4px}
+  #picker button{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:#fff;font:inherit;font-size:15px;font-weight:600;
+     padding:11px 12px;border-radius:10px;cursor:pointer;text-align:left}
+  #picker button:hover{background:rgba(255,255,255,.08)}
+  #picker button.cur{background:var(--red)}
+  #picker button .tag{font-size:12px;font-weight:700}
+  #picker button .tag.free{color:#7dffb0}
+  #picker button.cur .tag{color:#fff}
+  #picker button.locked{opacity:.6}
   .free{color:#7dffb0}
   .bottom{bottom:0;padding-bottom:max(34px, calc(22px + env(safe-area-inset-bottom)))}
   .hint{font-size:12px;opacity:0;text-align:center;animation:bob 1.8s ease-in-out infinite;transition:opacity .3s}
@@ -103,6 +121,7 @@
 <div id="paused"><div class="play"></div></div>
 <button id="snd" aria-label="Sound"><span class="ico">🔊</span><span class="lbl">Tap for sound</span></button>
 <div id="bar"><div class="track"><i></i></div></div>
+<div id="picker"><div class="scrim"></div><div class="panel" role="listbox" aria-label="Episodes"></div></div>
 
 <script>
 /* ===== Config ===== */
@@ -126,7 +145,7 @@ function makeSlide(num, src, paid){
   s.innerHTML = `
     <div class="hud top">
       <img class="brand" src="logo.png" alt="$WIPE RIGHT — The Series">
-      <div class="ep">EP ${num}${paid ? '' : ' <span class="free">· FREE</span>'}</div>
+      <button class="ep" aria-label="Choose episode">EP ${num}${paid ? '' : ' <span class="free">· FREE</span>'} <span class="car">▼</span></button>
     </div>
     <div class="hud bottom"><div class="hint">${num < TOTAL ? 'Swipe up for Episode '+(num+1)+' ↑' : 'Season 1 complete'}</div></div>`;
   return s;
@@ -259,6 +278,34 @@ document.getElementById('restore').addEventListener('submit', async e=>{
     else msg.textContent = "No purchase found for that email and card.";
   }catch(_){ msg.textContent = 'Something went wrong. Try again.'; }
 });
+
+/* ===== Episode picker (tap the EP badge) ===== */
+const picker = document.getElementById('picker'), panel = picker.querySelector('.panel');
+function openPicker(){
+  const cur = +current.dataset.num;
+  let html = '<div class="sec">Free</div>';
+  for (let n = 0; n <= TOTAL; n++){
+    if (n === 11) html += `<div class="sec">${unlocked ? 'Season 1' : 'Unlock to watch'}</div>`;
+    const free = n <= 10, open = free || unlocked;
+    html += `<button data-n="${n}" class="${n===cur?'cur':''} ${open?'':'locked'}">Episode ${n}<span class="tag ${free?'free':''}">${free?'FREE':(open?'':'🔒')}</span></button>`;
+  }
+  panel.innerHTML = html;
+  B.classList.add('picking');
+  const c = panel.querySelector('.cur'); if (c) c.scrollIntoView({block:'center'});
+}
+function closePicker(){ B.classList.remove('picking'); }
+feed.addEventListener('click', e=>{
+  const b = e.target.closest('.ep'); if (!b) return;
+  e.stopPropagation(); openPicker();
+}, true);
+picker.querySelector('.scrim').addEventListener('click', closePicker);
+panel.addEventListener('click', e=>{
+  const b = e.target.closest('button[data-n]'); if (!b) return;
+  const n = +b.dataset.n; closePicker();
+  const t = slides.find(s=>+s.dataset.num===n) || (n > 10 ? pw : null);
+  if (t){ t.scrollIntoView(); }
+});
+addEventListener('keydown', e=>{ if (e.key==='Escape') closePicker(); });
 
 /* Swipe detection: whichever slide is mostly on screen becomes current */
 const io = new IntersectionObserver(entries=>{
