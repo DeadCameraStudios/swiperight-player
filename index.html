@@ -49,7 +49,8 @@
   .ep{font-size:13px;font-weight:700;background:rgba(0,0,0,.45);padding:6px 10px;border-radius:999px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   .free{color:#7dffb0}
   .bottom{bottom:0;padding-bottom:max(34px, calc(22px + env(safe-area-inset-bottom)))}
-  .hint{font-size:12px;opacity:.75;text-align:center;animation:bob 1.8s ease-in-out infinite}
+  .hint{font-size:12px;opacity:0;text-align:center;animation:bob 1.8s ease-in-out infinite;transition:opacity .3s}
+  body.showhint .hint{opacity:.75}
   @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 
   /* Progress bar (tap / drag to scrub) */
@@ -144,7 +145,7 @@ function makePlayer(id){
   const p = new Vimeo.Player(iframe);
   currentId = id;
   p.on('ended', ()=>{ const n = current.nextElementSibling; if (n) n.scrollIntoView({behavior:'smooth'}); });
-  p.on('timeupdate', d=>{ dur = d.duration || dur; if (!document.getElementById('bar').classList.contains('drag')) document.querySelector('#bar i').style.width = (d.percent*100)+'%'; });
+  p.on('timeupdate', d=>{ dur = d.duration || dur; B.classList.toggle('showhint', d.seconds < 2 || (d.duration && d.duration - d.seconds < 2)); if (!document.getElementById('bar').classList.contains('drag')) document.querySelector('#bar i').style.width = (d.percent*100)+'%'; });
   p.on('play', ()=>{ B.classList.remove('paused'); syncMute(); });
   p.on('pause', ()=>{ if (!B.classList.contains('onpaywall')) B.classList.add('paused'); });
   p.on('volumechange', syncMute);
@@ -176,7 +177,7 @@ async function show(slide){
   if (id !== currentId){
     stage.classList.add('loading');
     document.querySelector('#bar i').style.width = '0';
-    dur = 0;
+    dur = 0; B.classList.add('showhint');
     try{ await player.loadVideo(id); }catch(_){}
     currentId = id;
     stage.classList.remove('loading');
