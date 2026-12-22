@@ -81,6 +81,11 @@
   .fine a{color:#fff}
   .perks{list-style:none;margin:0 0 26px;font-size:14px;opacity:.9}
   .perks li{margin:6px 0}
+  #restore{display:flex;flex-direction:column;gap:8px;margin-top:14px;width:min(320px,100%)}
+  #restore[hidden]{display:none}
+  #restore input{padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:16px}
+  #restore button{padding:12px;border-radius:999px;border:0;background:#fff;color:#000;font-weight:800;font-size:15px}
+  .paywall .msg{font-size:13px;margin-top:8px;min-height:1em;color:#ffd0da}
 
   /* Sound on/off button */
   #snd{position:fixed;right:16px;bottom:calc(40px + env(safe-area-inset-bottom));z-index:6;display:none;align-items:center;gap:6px;
@@ -106,34 +111,43 @@ const SERIES_URL = "https://dead-camera-studios-shop.fourthwall.com/supporters/v
 const VIDEO_BASE = "https://media.swiperight.film/";        // where ep00.mp4 ... ep10.mp4 live
 const FREE = [0,1,2,3,4,5,6,7,8,9,10].map(n=>[n, VIDEO_BASE + "ep" + String(n).padStart(2,"0") + ".mp4"]);
 const TOTAL = 51;
+const PASS = "https://pass.swiperight.film";               // unlock service (Cloudflare Worker)
+const CHECKOUT_URL = "https://buy.stripe.com/3cI8wRdxC2UEakZ57q4ZG00";                 // Stripe Payment Link, $6.99 one-time
 const B = document.body;
 
 /* ===== Build slides ===== */
 const feed = document.getElementById('feed');
 const slides = [];
-FREE.forEach(([num,src],i)=>{
+function makeSlide(num, src, paid){
   const s = document.createElement('section');
   s.className = 'slide';
   s.dataset.src = src;
-  s.dataset.index = i;
+  s.dataset.num = num;
   s.innerHTML = `
     <div class="hud top">
       <img class="brand" src="logo.png" alt="$WIPE RIGHT — The Series">
-      <div class="ep">EP ${num} <span class="free">· FREE</span></div>
+      <div class="ep">EP ${num}${paid ? '' : ' <span class="free">· FREE</span>'}</div>
     </div>
-    <div class="hud bottom"><div class="hint">Swipe up for ${i===FREE.length-1?'more':'Episode '+(num+1)} ↑</div></div>`;
-  feed.appendChild(s);
-  slides.push(s);
-});
+    <div class="hud bottom"><div class="hint">${num < TOTAL ? 'Swipe up for Episode '+(num+1)+' ↑' : 'Season 1 complete'}</div></div>`;
+  return s;
+}
+FREE.forEach(([num,src],i)=>{ const s = makeSlide(num, src, false); s.dataset.index = i; feed.appendChild(s); slides.push(s); });
 const pw = document.createElement('section');
 pw.className = 'slide paywall';
 pw.innerHTML = `
   <h1>Don't stop now.</h1>
   <h2>Episodes 11–${TOTAL} are waiting.</h2>
   <p>Dixie and Wyatt's first date just turned into a getaway. Unlock the rest of Season 1 and see how far they run.</p>
-  <ul class="perks"><li>✓ All ${TOTAL - 10} remaining episodes</li><li>✓ Watch on any device</li><li>✓ Cancel anytime</li></ul>
-  <a class="cta" href="${SHOP_URL}">Unlock Season 1<small>$6.99 · Apple Pay accepted</small></a>
-  <div class="fine">Already a member? <a href="${SERIES_URL}">Log in to keep watching</a></div>`;
+  <ul class="perks"><li>✓ All ${TOTAL - 10} remaining episodes</li><li>✓ One-time purchase — yours to keep</li><li>✓ Apple Pay & cards</li></ul>
+  <a class="cta" href="${CHECKOUT_URL}">Unlock Season 1<small>$6.99 one-time · Apple Pay accepted</small></a>
+  <div class="fine">Already bought it? <a href="#" id="restoreLink">Restore purchase</a></div>
+  <form id="restore" hidden>
+    <input type="email" name="email" placeholder="Email used at checkout" required autocomplete="email">
+    <input type="text" name="last4" placeholder="Last 4 digits on your receipt" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required>
+    <button type="submit">Restore</button>
+    <div class="msg"></div>
+  </form>
+  <div class="msg" id="pwmsg"></div>`;
 feed.appendChild(pw);
 
 /* ===== One persistent native player (sound stays on after one tap) ===== */
@@ -210,6 +224,41 @@ bar.addEventListener('pointerdown', e=>{ e.stopPropagation(); bar.classList.add(
 bar.addEventListener('pointermove', e=>{ if (bar.classList.contains('drag')) seekTo(e.clientX); });
 bar.addEventListener('pointerup', ()=> bar.classList.remove('drag'));
 bar.addEventListener('click', e=> e.stopPropagation());
+
+/* ===== Unlock (one-time purchase) ===== */
+let unlocked = false;
+function unlockSeason(){
+  if (unlocked) return; unlocked = true;
+  const frag = document.createDocumentFragment();
+  for (let n = 11; n <= TOTAL; n++){
+    const s = makeSlide(n, `${PASS}/v/ep${String(n).padStart(2,'0')}.mp4`, true);
+    s.addEventListener('click', ()=>{ if (!started) return; if (v.paused) playWithSound(); else v.pause(); });
+    frag.appendChild(s); slides.push(s); io.observe(s);
+  }
+  feed.insertBefore(frag, pw);
+  pw.remove();
+  slides.forEach(s=>{ const h = s.querySelector('.hint'); const n = +s.dataset.num; if (h && n === 10) h.textContent = 'Swipe up for Episode 11 ↑'; });
+  // Deep link after purchase: #ep=11
+  const m = location.hash.match(/ep=(\d+)/);
+  if (m){ const t = slides.find(s=>+s.dataset.num===+m[1]); if (t){ t.scrollIntoView(); current = t; } }
+}
+fetch(PASS + '/status', {credentials:'include', cache:'no-store'})
+  .then(r=>r.json()).then(d=>{ if (d.unlocked) unlockSeason(); }).catch(()=>{});
+if (/unlock=failed/.test(location.search)) document.getElementById('pwmsg').textContent = "We couldn't confirm that payment. If you were charged, use Restore purchase below.";
+
+document.getElementById('restoreLink').addEventListener('click', e=>{ e.preventDefault(); document.getElementById('restore').hidden = false; });
+document.getElementById('restore').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const f = e.target, msg = f.querySelector('.msg');
+  msg.textContent = 'Checking…';
+  try{
+    const r = await fetch(PASS + '/restore', {method:'POST', credentials:'include', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({email: f.email.value, last4: f.last4.value})});
+    const d = await r.json();
+    if (d.ok){ msg.textContent = 'Unlocked!'; unlockSeason(); const t = slides.find(s=>+s.dataset.num===11); if (t) t.scrollIntoView({behavior:'smooth'}); }
+    else msg.textContent = "No purchase found for that email and card.";
+  }catch(_){ msg.textContent = 'Something went wrong. Try again.'; }
+});
 
 /* Swipe detection: whichever slide is mostly on screen becomes current */
 const io = new IntersectionObserver(entries=>{
