@@ -142,7 +142,7 @@ function makeSlide(num, src, paid){
   s.dataset.num = num;
   s.innerHTML = `
     <div class="hud top">
-      <img class="brand" src="logo.png" alt="$WIPE RIGHT — The Series">
+      <img class="brand" src="logo.webp" width="480" height="168" alt="$WIPE RIGHT — The Series">
       <button class="ep" aria-label="Choose episode">EP ${num}${paid ? '' : ' <span class="free">· FREE</span>'} <span class="car">▼</span></button>
     </div>
     <div class="hud bottom"><div class="hint">${num < TOTAL ? 'Swipe up for Episode '+(num+1)+' ↑' : 'Season 1 complete'}</div></div>`;
