@@ -255,7 +255,10 @@ v.addEventListener('timeupdate', ()=>{
 
 async function playWithSound(){
   try{ v.muted = false; await v.play(); }
-  catch(e){ try{ v.muted = true; await v.play(); }catch(_){} }
+  catch(e){
+    if (e.name === 'AbortError') return;          // a quick swipe or pause interrupted it: keep the sound on
+    try{ v.muted = true; await v.play(); }catch(_){}
+  }
   syncMute();
 }
 
