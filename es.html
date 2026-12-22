@@ -431,7 +431,11 @@ let subLang = LS.get('subs') || (LANG === 'es' ? 'es' : 'off');
 let cues = [], cueKey = '';
 const subBox = document.getElementById('subs');
 const esc = t => t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/&lt;(\/?)i>/g,'<$1i>').replace(/\n/g,'<br>');
-let subData = null;
+const subData = {};
+function subFile(n){                                  // free episodes and paid episodes are separate files
+  const f = n <= 10 ? '/subs.json?v=2' : '/subs-s1.json?v=1';
+  return subData[f] = subData[f] || fetch(f).then(r=>{ if (!r.ok) throw 0; return r.json(); }).catch(e=>{ delete subData[f]; throw e; });
+}
 async function loadSubs(){
   B.classList.toggle('subson', subLang !== 'off');
   const n = current.dataset.num, key = subLang + n;
@@ -439,10 +443,17 @@ async function loadSubs(){
   cueKey = key; cues = [];
   if (subLang === 'off' || !n) return;
   try{
-    subData = subData || fetch('/subs.json?v=1').then(r=>r.json());
-    const d = await subData;
-    if (key === cueKey) cues = ((d[subLang] || {})[n] || []).map(c=>({a:c[0], b:c[1], h:esc(c[2])}));
-  }catch(_){ subData = null; cueKey = ''; }
+    const d = (await subFile(+n))[subLang] || {};
+    if (key !== cueKey) return;
+    let list = d[n] || [];
+    // The first Episode 35 export opens with a repeat of Episode 34 (75s). A trimmed file needs no shift.
+    if (n === '35'){
+      if (!v.duration) await new Promise(r=>v.addEventListener('loadedmetadata', r, {once:true}));
+      if (key !== cueKey) return;
+      if (v.duration > 150) list = (d[34] || []).concat(list.map(c=>[c[0]+75, c[1]+75, c[2]]));
+    }
+    cues = list.map(c=>({a:c[0], b:c[1], h:esc(c[2])}));
+  }catch(_){ cueKey = ''; }
 }
 let shown = '';
 function drawSubs(){
