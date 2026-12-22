@@ -125,8 +125,6 @@
 
 <script>
 /* ===== Config ===== */
-const SHOP_URL = "https://dead-camera-studios-shop.fourthwall.com/supporters";   // membership / unlock page
-const SERIES_URL = "https://dead-camera-studios-shop.fourthwall.com/supporters/videos/series/9430?order=asc";   // members watch here, Ep 0→51
 const VIDEO_BASE = "https://media.swiperight.film/";        // where ep00.mp4 ... ep10.mp4 live
 const FREE = [0,1,2,3,4,5,6,7,8,9,10].map(n=>[n, VIDEO_BASE + "ep" + String(n).padStart(2,"0") + ".mp4"]);
 const TOTAL = 51;
@@ -180,8 +178,6 @@ function syncMute(){
   document.querySelector('#snd .ico').textContent = (v.muted || v.volume === 0) ? '🔇' : '🔊';
 }
 v.addEventListener('volumechange', syncMute);
-// Safety net: if the video host can't be reached, fall back to the Vimeo version
-v.addEventListener('error', ()=>{ if (v.error && (v.error.code===2||v.error.code===4)) location.replace('/v.html' + location.hash); });
 v.addEventListener('play', ()=>{ B.classList.remove('paused'); syncMute(); });
 v.addEventListener('pause', ()=>{ if (!B.classList.contains('onpaywall') && !v.ended) B.classList.add('paused'); });
 v.addEventListener('waiting', ()=> stage.classList.add('loading'));
