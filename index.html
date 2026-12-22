@@ -462,8 +462,8 @@ const subBox = document.getElementById('subs');
 const esc = t => t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/&lt;(\/?)i>/g,'<$1i>').replace(/\n/g,'<br>');
 const subData = {};
 function subFile(n){                                  // free episodes and paid episodes are separate files
-  const f = n <= 10 ? '/subs.json?v=2' : '/subs-s1.json?v=1';
-  return subData[f] = subData[f] || fetch(f).then(r=>{ if (!r.ok) throw 0; return r.json(); }).catch(e=>{ delete subData[f]; throw e; });
+  const f = n <= 10 ? '/subs.json?v=2' : PASS + '/subs-s1.json?v=1';
+  return subData[f] = subData[f] || fetch(f, n <= 10 ? {} : {credentials:'include'}).then(r=>{ if (!r.ok) throw 0; return r.json(); }).catch(e=>{ delete subData[f]; throw e; });
 }
 async function loadSubs(){
   B.classList.toggle('subson', subLang !== 'off');
