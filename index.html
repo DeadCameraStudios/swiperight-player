@@ -71,6 +71,10 @@
        background:linear-gradient(180deg,rgba(0,0,0,.55),transparent)}
   .brand{display:block;height:44px;width:auto;filter:drop-shadow(0 1px 6px rgba(0,0,0,.6))}
   @media (min-width:700px){.brand{height:56px}}
+  /* Header fades out while an episode plays; a tap brings it back */
+  .top{transition:opacity .35s}
+  body.nohead .top:not(:has(:focus-visible)){opacity:0}
+  body.nohead .top:not(:has(:focus-visible)) button{pointer-events:none}
   .ep{font:inherit;font-size:13px;font-weight:700;color:#fff;background:rgba(0,0,0,.45);padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);
        backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:6px}
   .ep .car{font-size:10px;opacity:.8}
@@ -254,7 +258,7 @@ async function playWithSound(){
 }
 
 function show(slide){
-  current = slide;
+  current = slide; showHead();
   const src = slide.dataset.src;
   if (!src){ B.classList.add('onpaywall'); v.pause(); return; }
   B.classList.remove('onpaywall','paused');
@@ -268,6 +272,24 @@ function show(slide){
   }
   playWithSound();
 }
+
+/* Header: hides shortly after playback starts, returns on tap, pause or a new episode */
+let headTimer;
+function showHead(ms){
+  B.classList.remove('nohead'); clearTimeout(headTimer);
+  headTimer = setTimeout(()=>{
+    if (!started || v.paused || B.classList.contains('onpaywall') || B.classList.contains('thanks')) return;
+    if (B.classList.contains('picking')) return showHead(2500);
+    B.classList.add('nohead');
+  }, ms || 3000);
+}
+v.addEventListener('playing', ()=>{ if (!B.classList.contains('nohead')) showHead(2500); });
+v.addEventListener('pause', ()=> showHead());
+// With the header hidden, the first tap only brings it back; the next tap pauses
+feed.addEventListener('click', e=>{
+  if (e.isTrusted && B.classList.contains('nohead')){ e.stopImmediatePropagation(); showHead(); }
+}, true);
+addEventListener('pointermove', e=>{ if (e.pointerType === 'mouse' && started) showHead(); });
 
 /* First tap: start with sound (the only tap a viewer ever needs) */
 document.getElementById('cover').addEventListener('click', ()=>{
