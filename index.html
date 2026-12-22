@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Swipe Right">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
 <title>$WIPE RIGHT — The Series</title>
 <meta name="description" content="Their first date was a bank robbery. Watch the first 11 episodes free.">
 <meta property="og:title" content="$WIPE RIGHT — The Series">
@@ -19,7 +25,8 @@
   .frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
          width:max(100vw, calc(100dvh * 9 / 16));height:max(100dvh, calc(100vw * 16 / 9))}
   @media (min-aspect-ratio: 3/4){ .frame{width:calc(100dvh * 9 / 16);height:100dvh} }
-  .frame iframe{width:100%;height:100%;border:0;display:block;pointer-events:none}
+  .frame video{width:100%;height:100%;display:block;object-fit:cover;background:#000;pointer-events:none}
+  @media (min-aspect-ratio: 3/4){ .frame video{object-fit:contain} }
   #stage.loading .frame{opacity:.25;transition:opacity .2s}
 
   /* Feed: transparent full-screen slides on top; swipe = scroll-snap */
@@ -85,32 +92,29 @@
 </style>
 </head>
 <body>
-<div id="stage"><div class="frame"></div></div>
+<div id="stage"><div class="frame"><video id="v" playsinline webkit-playsinline preload="auto"></video></div></div>
 <div id="feed"></div>
 <div id="cover" role="button" aria-label="Play"><div class="play"></div><small>Tap to watch</small></div>
 <div id="paused"><div class="play"></div></div>
 <button id="snd" aria-label="Sound"><span class="ico">🔊</span><span class="lbl">Tap for sound</span></button>
 <div id="bar"><div class="track"><i></i></div></div>
 
-<script src="https://player.vimeo.com/api/player.js"></script>
 <script>
 /* ===== Config ===== */
 const SHOP_URL = "https://dead-camera-studios-shop.fourthwall.com/supporters";   // membership / unlock page
 const SERIES_URL = "https://dead-camera-studios-shop.fourthwall.com/supporters/videos/series/9430?order=asc";   // members watch here, Ep 0→51
-const FREE = [                                                // Episode number -> Vimeo video ID
-  [0,"1257143024"],[1,"1257143025"],[2,"1257143023"],[3,"1257143026"],[4,"1257143207"],
-  [5,"1257143334"],[6,"1257143349"],[7,"1257143389"],[8,"1257143519"],[9,"1257143788"],[10,"1257143805"]
-];
+const VIDEO_BASE = "https://media.swiperight.film/";        // where ep00.mp4 ... ep10.mp4 live
+const FREE = [0,1,2,3,4,5,6,7,8,9,10].map(n=>[n, VIDEO_BASE + "ep" + String(n).padStart(2,"0") + ".mp4"]);
 const TOTAL = 51;
 const B = document.body;
 
 /* ===== Build slides ===== */
 const feed = document.getElementById('feed');
 const slides = [];
-FREE.forEach(([num,id],i)=>{
+FREE.forEach(([num,src],i)=>{
   const s = document.createElement('section');
   s.className = 'slide';
-  s.dataset.id = id;
+  s.dataset.src = src;
   s.dataset.index = i;
   s.innerHTML = `
     <div class="hud top">
@@ -132,97 +136,77 @@ pw.innerHTML = `
   <div class="fine">Already a member? <a href="${SERIES_URL}">Log in to keep watching</a></div>`;
 feed.appendChild(pw);
 
-/* ===== One persistent player ===== */
+/* ===== One persistent native player (sound stays on after one tap) ===== */
 const stage = document.getElementById('stage');
-let player = null, currentId = null, current = slides[0];
+const v = document.getElementById('v');
+const fill = document.querySelector('#bar i');
+let current = slides[0], started = false;
 
-function makePlayer(id){
-  const iframe = document.createElement('iframe');
-  iframe.src = `https://player.vimeo.com/video/${id}?playsinline=1&controls=0&title=0&byline=0&portrait=0&dnt=1&autopause=0`;
-  iframe.allow = 'autoplay; fullscreen; picture-in-picture';
-  iframe.title = 'Swipe Right';
-  stage.querySelector('.frame').appendChild(iframe);
-  const p = new Vimeo.Player(iframe);
-  currentId = id;
-  p.on('ended', ()=>{ const n = current.nextElementSibling; if (n) n.scrollIntoView({behavior:'smooth'}); });
-  p.on('timeupdate', d=>{ dur = d.duration || dur; B.classList.toggle('showhint', d.seconds < 2 || (d.duration && d.duration - d.seconds < 2)); if (!document.getElementById('bar').classList.contains('drag')) document.querySelector('#bar i').style.width = (d.percent*100)+'%'; });
-  p.on('play', ()=>{ B.classList.remove('paused'); syncMute(); });
-  p.on('pause', ()=>{ if (!B.classList.contains('onpaywall')) B.classList.add('paused'); });
-  p.on('volumechange', syncMute);
-  return p;
+function syncMute(){
+  B.classList.toggle('muted', v.muted || v.volume === 0);
+  document.querySelector('#snd .ico').textContent = (v.muted || v.volume === 0) ? '🔇' : '🔊';
 }
+v.addEventListener('volumechange', syncMute);
+v.addEventListener('play', ()=>{ B.classList.remove('paused'); syncMute(); });
+v.addEventListener('pause', ()=>{ if (!B.classList.contains('onpaywall') && !v.ended) B.classList.add('paused'); });
+v.addEventListener('waiting', ()=> stage.classList.add('loading'));
+v.addEventListener('playing', ()=> stage.classList.remove('loading'));
+v.addEventListener('ended', ()=>{ const n = current.nextElementSibling; if (n) n.scrollIntoView({behavior:'smooth'}); });
+v.addEventListener('timeupdate', ()=>{
+  const d = v.duration || 0, t = v.currentTime;
+  B.classList.toggle('showhint', t < 2 || (d && d - t < 2));
+  if (!bar.classList.contains('drag') && d) fill.style.width = (t/d*100)+'%';
+});
 
-async function syncMute(){
-  if (!player) return;
-  try{
-    const [m, v] = await Promise.all([player.getMuted(), player.getVolume()]);
-    const muted = m || v === 0;
-    B.classList.toggle('muted', muted);
-    document.querySelector('#snd .ico').textContent = muted ? '🔇' : '🔊';
-  }catch(_){}
-}
-
-async function startWithSound(){
-  try{ await player.setVolume(1); await player.setMuted(false); await player.play(); }
-  catch(e){ try{ await player.setMuted(true); await player.play(); }catch(_){} }
+async function playWithSound(){
+  try{ v.muted = false; await v.play(); }
+  catch(e){ try{ v.muted = true; await v.play(); }catch(_){} }
   syncMute();
 }
 
-async function show(slide){
+function show(slide){
   current = slide;
-  const id = slide.dataset.id;
-  if (!id){ B.classList.add('onpaywall'); if (player) player.pause().catch(()=>{}); return; }
+  const src = slide.dataset.src;
+  if (!src){ B.classList.add('onpaywall'); v.pause(); return; }
   B.classList.remove('onpaywall','paused');
-  if (!B.classList.contains('started')) return;
-  if (id !== currentId){
-    stage.classList.add('loading');
-    document.querySelector('#bar i').style.width = '0';
-    dur = 0; B.classList.add('showhint');
-    try{ await player.loadVideo(id); }catch(_){}
-    currentId = id;
-    stage.classList.remove('loading');
+  if (!started) return;
+  if (v.dataset.src !== src){
+    B.classList.add('showhint'); fill.style.width = '0';
+    v.dataset.src = src; v.src = src;
+    // warm up the next episode
+    const n = slide.nextElementSibling;
+    if (n && n.dataset.src){ const l = document.createElement('link'); l.rel='preload'; l.as='video'; l.href=n.dataset.src; document.head.appendChild(l); }
   }
-  await startWithSound();
+  playWithSound();
 }
 
-/* First tap: start the episode in view with sound */
+/* First tap: start with sound (the only tap a viewer ever needs) */
 document.getElementById('cover').addEventListener('click', ()=>{
-  B.classList.add('started');
-  if (!player){ player = makePlayer(current.dataset.id || slides[0].dataset.id); }
+  started = true; B.classList.add('started');
+  v.muted = false;
   show(current);
 });
 
 /* Tap the video to pause / resume */
-slides.forEach(s=> s.addEventListener('click', async ()=>{
-  if (!player) return;
-  const paused = await player.getPaused().catch(()=>false);
-  if (paused) startWithSound(); else player.pause().catch(()=>{});
-}));
+slides.forEach(s=> s.addEventListener('click', ()=>{ if (!started) return; if (v.paused) playWithSound(); else v.pause(); }));
 
 /* Sound on/off */
-document.getElementById('snd').addEventListener('click', async e=>{
+document.getElementById('snd').addEventListener('click', e=>{
   e.stopPropagation();
-  if (!player) return;
-  const muted = B.classList.contains('muted');
-  if (muted){ await player.setVolume(1).catch(()=>{}); await player.setMuted(false).catch(()=>{}); await player.play().catch(()=>{}); }
-  else { await player.setMuted(true).catch(()=>{}); }
+  if (v.muted || v.volume === 0){ v.volume = 1; v.muted = false; v.play().catch(()=>{}); } else { v.muted = true; }
   syncMute();
 });
 
 /* Progress bar: tap or drag to scrub */
 const bar = document.getElementById('bar');
-let dur = 0;
-async function seekTo(clientX){
-  if (!player) return;
-  if (!dur) dur = await player.getDuration().catch(()=>0);
-  const r = bar.getBoundingClientRect();
-  const f = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
-  document.querySelector('#bar i').style.width = (f*100)+'%';
-  if (dur) player.setCurrentTime(f * dur).catch(()=>{});
+function seekTo(x){
+  const r = bar.getBoundingClientRect(), f = Math.min(1, Math.max(0, (x - r.left) / r.width));
+  fill.style.width = (f*100)+'%';
+  if (v.duration) v.currentTime = f * v.duration;
 }
 bar.addEventListener('pointerdown', e=>{ e.stopPropagation(); bar.classList.add('drag'); bar.setPointerCapture(e.pointerId); seekTo(e.clientX); });
 bar.addEventListener('pointermove', e=>{ if (bar.classList.contains('drag')) seekTo(e.clientX); });
-bar.addEventListener('pointerup', e=>{ bar.classList.remove('drag'); });
+bar.addEventListener('pointerup', ()=> bar.classList.remove('drag'));
 bar.addEventListener('click', e=> e.stopPropagation());
 
 /* Swipe detection: whichever slide is mostly on screen becomes current */
@@ -237,7 +221,7 @@ if (m){ const t = slides.find(s=>FREE[s.dataset.index][0]==+m[1]); if (t){ t.scr
 
 /* Keyboard (desktop): arrows move between episodes, space pauses */
 addEventListener('keydown', e=>{
-  if (e.key===' ' && player){ e.preventDefault(); current.click(); return; }
+  if (e.key===' ' && started){ e.preventDefault(); current.click(); return; }
   if (!['ArrowDown','ArrowUp','PageDown','PageUp'].includes(e.key)) return;
   e.preventDefault();
   const h = feed.clientHeight, i = Math.round(feed.scrollTop / h);
