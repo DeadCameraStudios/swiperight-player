@@ -11,6 +11,8 @@
 <link rel="icon" href="favicon.ico?v=2" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-96.png?v=2" sizes="96x96">
 <link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="alternate" hreflang="en" href="https://swiperight.film/">
+<link rel="alternate" hreflang="es" href="https://swiperight.film/es">
 <link rel="manifest" href="manifest.json">
 <title>SWIPE RIGHT, The Series // One Match Ignites Everything.</title>
 <meta name="description" content="One match. One bank robbery. No way back. Watch the first 11 episodes free.">
@@ -72,6 +74,14 @@
   .ep{font:inherit;font-size:13px;font-weight:700;color:#fff;background:rgba(0,0,0,.45);padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);
        backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:6px}
   .ep .car{font-size:10px;opacity:.8}
+  .pills{display:flex;gap:8px;align-items:center}
+  .cc{font:inherit;font-size:13px;font-weight:800;letter-spacing:.04em;color:#fff;background:rgba(0,0,0,.45);padding:7px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.18);
+      backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:auto;cursor:pointer}
+  body.subson .cc{background:#fff;color:#000}
+  #subs{position:fixed;left:0;right:0;bottom:calc(92px + env(safe-area-inset-bottom));z-index:3;pointer-events:none;text-align:center;padding:0 22px}
+  #subs span{display:inline;font-size:19px;line-height:1.5;font-weight:700;color:#fff;background:rgba(0,0,0,.62);padding:3px 8px;border-radius:6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+  @media (min-width:700px){#subs span{font-size:24px}}
+  body.onpaywall #subs,body.thanks #subs,body:not(.started) #subs{display:none}
   /* Episode picker */
   #picker{position:fixed;inset:0;z-index:20;display:none}
   body.picking #picker{display:block}
@@ -152,9 +162,20 @@
 <button id="snd" aria-label="Sound"><span class="ico">🔊</span><span class="lbl">Tap for sound</span></button>
 <div id="bar"><div class="track"><i></i></div></div>
 <div id="thanks" role="dialog" aria-live="polite"></div>
+<div id="subs" aria-live="off"></div>
 <div id="picker"><div class="scrim"></div><div class="panel" role="listbox" aria-label="Episodes"></div></div>
 
 <script>
+/* ===== Language ===== */
+const LS = { get(k){ try{ return localStorage.getItem(k); }catch(_){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(_){} } };
+const QL = new URLSearchParams(location.search).get('lang');
+const PAGE_ES = document.documentElement.lang === 'es';
+const LANG = (QL === 'es' || QL === 'en') ? QL : PAGE_ES ? 'es' : (LS.get('lang') || (/^es/i.test(navigator.language || '') ? 'es' : 'en'));
+if (QL || PAGE_ES) LS.set('lang', LANG);
+document.documentElement.lang = LANG;
+const T = (en, es) => LANG === 'es' ? es : en;
+document.querySelector('#cover small').textContent = T('Tap to watch', 'Toca para ver');
+document.querySelector('#snd .lbl').textContent = T('Tap for sound', 'Toca para activar el sonido');
 /* ===== Config ===== */
 const VIDEO_BASE = "https://media.swiperight.film/";        // where ep00.mp4 ... ep10.mp4 live
 const FREE = [0,1,2,3,4,5,6,7,8,9,10].map(n=>[n, VIDEO_BASE + "ep" + String(n).padStart(2,"0") + ".mp4"]);
@@ -174,30 +195,30 @@ function makeSlide(num, src, paid){
   s.innerHTML = `
     <div class="hud top">
       <img class="brand" src="logo.webp" width="480" height="168" alt="$WIPE RIGHT — The Series">
-      <button class="ep" aria-label="Choose episode">EP ${num}${paid ? '' : ' <span class="free">· FREE</span>'} <span class="car">▼</span></button>
+      <div class="pills"><button class="cc" aria-label="${T('Subtitles and language','Subtítulos e idioma')}">CC</button><button class="ep" aria-label="${T('Choose episode','Elegir episodio')}">EP ${num}${paid ? '' : ' <span class="free">· '+T('FREE','GRATIS')+'</span>'} <span class="car">▼</span></button></div>
     </div>
-    <div class="hud bottom"><div class="hint">${num < TOTAL ? 'Swipe up for Episode '+(num+1)+' ↑' : 'Season 1 complete'}</div></div>`;
+    <div class="hud bottom"><div class="hint">${num < TOTAL ? T('Swipe up for Episode ','Desliza hacia arriba para el Episodio ')+(num+1)+' ↑' : T('Season 1 complete','Fin de la Temporada 1')}</div></div>`;
   return s;
 }
 FREE.forEach(([num,src],i)=>{ const s = makeSlide(num, src, false); s.dataset.index = i; feed.appendChild(s); slides.push(s); });
 const pw = document.createElement('section');
 pw.className = 'slide paywall';
 pw.innerHTML = `
-  <h1>Don't stop now.</h1>
-  <h2>Episodes 11–${TOTAL} are waiting.</h2>
-  <p>Dixie and Wyatt's first date just turned into a getaway. Unlock the rest of Season 1 and see how far they run.</p>
-  <ul class="perks"><li>✓ All ${TOTAL - 10} remaining episodes</li><li>✓ One-time purchase — yours to keep</li><li>✓ Apple Pay & cards</li></ul>
-  <a class="cta" href="${CHECKOUT_URL}">Unlock Season 1<small>$6.99 one-time · Apple Pay accepted</small></a>
-  <div class="fine">Already bought it? <a href="#" id="restoreLink">Restore purchase</a> · <a href="#" id="codeLink">Have an access code?</a></div>
+  <h1>${T(`Don't stop now.`,`No pares ahora.`)}</h1>
+  <h2>${T(`Episodes 11–${TOTAL} are waiting.`,`Te esperan los episodios 11 al ${TOTAL}.`)}</h2>
+  <p>${T(`Dixie and Wyatt's first date just turned into a getaway. Unlock the rest of Season 1 and see how far they run.`,`La primera cita de Dixie y Wyatt acaba de convertirse en una fuga. Desbloquea el resto de la Temporada 1 y descubre hasta dónde llegan.`)}</p>
+  <ul class="perks"><li>✓ ${T(`All ${TOTAL - 10} remaining episodes`,`Los ${TOTAL - 10} episodios restantes`)}</li><li>✓ ${T(`One-time purchase — yours to keep`,`Un solo pago: son tuyos para siempre`)}</li><li>✓ ${T(`Apple Pay & cards`,`Apple Pay y tarjetas`)}</li></ul>
+  <a class="cta" href="${CHECKOUT_URL + T('', '?locale=es')}">${T(`Unlock Season 1`,`Desbloquear Temporada 1`)}<small>${T(`$6.99 one-time · Apple Pay accepted`,`US$6.99, un solo pago · Aceptamos Apple Pay`)}</small></a>
+  <div class="fine">${T(`Already bought it?`,`¿Ya la compraste?`)} <a href="#" id="restoreLink">${T(`Restore purchase`,`Restaurar compra`)}</a> · <a href="#" id="codeLink">${T(`Have an access code?`,`¿Tienes un código de acceso?`)}</a></div>
   <form id="codeform" hidden>
     <input type="text" name="code" placeholder="SR-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
-    <button type="submit">Unlock</button>
+    ${T(`<button type="submit">Unlock</button>`,`<button type="submit">Desbloquear</button>`)}
     <div class="msg"></div>
   </form>
   <form id="restore" hidden>
-    <input type="email" name="email" placeholder="Email used at checkout" required autocomplete="email">
-    <input type="text" name="last4" placeholder="Last 4 digits on your receipt" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required>
-    <button type="submit">Restore</button>
+    <input type="email" name="email" placeholder="${T(`Email used at checkout`,`Correo que usaste al pagar`)}" required autocomplete="email">
+    <input type="text" name="last4" placeholder="${T(`Last 4 digits on your receipt`,`Últimos 4 dígitos de tu recibo`)}" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required>
+    ${T(`<button type="submit">Restore</button>`,`<button type="submit">Restaurar</button>`)}
     <div class="msg"></div>
   </form>
   <div class="msg" id="pwmsg"></div>`;
@@ -288,7 +309,7 @@ function unlockSeason(){
   }
   feed.insertBefore(frag, pw);
   pw.remove();
-  slides.forEach(s=>{ const h = s.querySelector('.hint'); const n = +s.dataset.num; if (h && n === 10) h.textContent = 'Swipe up for Episode 11 ↑'; });
+  slides.forEach(s=>{ const h = s.querySelector('.hint'); const n = +s.dataset.num; if (h && n === 10) h.textContent = T('Swipe up for Episode 11 ↑','Desliza hacia arriba para el Episodio 11 ↑'); });
   // Deep link after purchase: #ep=11
   const m = location.hash.match(/ep=(\d+)/);
   if (m && !fromCheckout){ const t = slides.find(s=>+s.dataset.num===+m[1]); if (t){ t.scrollIntoView(); current = t; } }
@@ -310,18 +331,18 @@ function showRestore(){
   B.classList.remove('thanks'); history.replaceState(null, '', '/');
   pw.scrollIntoView(); document.getElementById('restore').hidden = false;
 }
-if (fromCheckout) thanks('<div class="spin"></div><p>Unlocking Season 1…</p>');
+if (fromCheckout) thanks('<div class="spin"></div><p>'+T(`Unlocking Season 1…`,`Desbloqueando la Temporada 1…`)+'</p>');
 function afterStatus(ok){
   if (!fromCheckout) return;
   if (ok){
-    thanks(`<h1>Thank you!</h1><p>Season 1 is unlocked on this device. Episodes 11–${TOTAL} are yours to keep.</p>
-      <button class="cta" id="go11">Continue to Episode 11 ▶<small>Sound on</small></button>`);
+    thanks(`<h1>${T(`Thank you!`,`¡Gracias!`)}</h1><p>${T(`Season 1 is unlocked on this device. Episodes 11–${TOTAL} are yours to keep.`,`La Temporada 1 está desbloqueada en este dispositivo. Los episodios 11 al ${TOTAL} son tuyos para siempre.`)}</p>
+      <button class="cta" id="go11">${T(`Continue to Episode 11 ▶`,`Continuar al Episodio 11 ▶`)}<small>${T(`Sound on`,`Con sonido`)}</small></button>`);
     document.getElementById('go11').addEventListener('click', ()=> goTo(11));
   } else {
-    thanks(`<h1>Almost there.</h1><p>Your payment went through, but we couldn't finish unlocking this device. You won't be charged again.</p>
-      ${failedSid ? '<button class="cta" id="retry">Try again<small>Finish unlocking</small></button>' : ''}
-      <button class="sub" id="rest">Restore with email + card</button>
-      <button class="sub" id="back">Back to free episodes</button>`);
+    thanks(`<h1>${T(`Almost there.`,`Ya casi.`)}</h1><p>${T(`Your payment went through, but we couldn't finish unlocking this device. You won't be charged again.`,`Tu pago se realizó, pero no pudimos terminar de desbloquear este dispositivo. No se te cobrará de nuevo.`)}</p>
+      ${failedSid ? `<button class="cta" id="retry">${T(`Try again<small>Finish unlocking</small>`,`Reintentar<small>Terminar de desbloquear</small>`)}</button>` : ''}
+      <button class="sub" id="rest">${T(`Restore with email + card`,`Restaurar con correo y tarjeta`)}</button>
+      <button class="sub" id="back">${T(`Back to free episodes`,`Volver a los episodios gratis`)}</button>`);
     const r = document.getElementById('retry'); if (r) r.addEventListener('click', ()=>{ location.href = PASS + '/claim?session_id=' + encodeURIComponent(failedSid); });
     document.getElementById('rest').addEventListener('click', showRestore);
     document.getElementById('back').addEventListener('click', ()=>{ B.classList.remove('thanks'); history.replaceState(null,'','/'); });
@@ -333,18 +354,18 @@ async function redeem(code){
 }
 const linkCode = Q.get('code');
 if (linkCode){
-  thanks('<div class="spin"></div><p>Checking your code…</p>');
+  thanks('<div class="spin"></div><p>'+T(`Checking your code…`,`Verificando tu código…`)+'</p>');
   redeem(linkCode).then(ok=>{
     if (ok){
       unlockSeason();
-      thanks(`<h1>You're in!</h1><p>Your access code unlocked all of Season 1 on this device. Enjoy the ride.</p>
-        <button class="cta" id="go0">Start watching ▶<small>Episode 0 · sound on</small></button>
-        <button class="sub" id="go11b">Skip to Episode 11</button>`);
+      thanks(`<h1>${T(`You're in!`,`¡Ya estás dentro!`)}</h1><p>${T(`Your access code unlocked all of Season 1 on this device. Enjoy the ride.`,`Tu código desbloqueó toda la Temporada 1 en este dispositivo. Disfruta el viaje.`)}</p>
+        <button class="cta" id="go0">${T(`Start watching ▶<small>Episode 0 · sound on</small>`,`Empezar a ver ▶<small>Episodio 0 · con sonido</small>`)}</button>
+        <button class="sub" id="go11b">${T(`Skip to Episode 11`,`Ir al Episodio 11`)}</button>`);
       document.getElementById('go0').addEventListener('click', ()=> goTo(0));
       document.getElementById('go11b').addEventListener('click', ()=> goTo(11));
     } else {
-      thanks(`<h1>Code not valid.</h1><p>That access code didn't work. Check it and try again on the unlock screen, or start with the free episodes.</p>
-        <button class="cta" id="back0">Watch free episodes ▶</button>`);
+      thanks(`<h1>${T(`Code not valid.`,`Código no válido.`)}</h1><p>${T(`That access code didn't work. Check it and try again on the unlock screen, or start with the free episodes.`,`Ese código no funcionó. Revísalo e inténtalo de nuevo en la pantalla de desbloqueo, o empieza con los episodios gratis.`)}</p>
+        <button class="cta" id="back0">${T(`Watch free episodes ▶`,`Ver episodios gratis ▶`)}</button>`);
       document.getElementById('back0').addEventListener('click', ()=> goTo(0));
     }
   }).catch(()=>{ B.classList.remove('thanks'); });
@@ -356,36 +377,36 @@ document.getElementById('codeLink').addEventListener('click', e=>{ e.preventDefa
 document.getElementById('codeform').addEventListener('submit', async e=>{
   e.preventDefault();
   const f = e.target, msg = f.querySelector('.msg');
-  msg.textContent = 'Checking…';
+  msg.textContent = T('Checking…','Verificando…');
   try{
-    if (await redeem(f.code.value)){ msg.textContent = 'Unlocked!'; unlockSeason(); const t = slides.find(s=>+s.dataset.num===11); if (t) t.scrollIntoView({behavior:'smooth'}); }
-    else msg.textContent = "That code isn't valid.";
-  }catch(_){ msg.textContent = 'Something went wrong. Try again.'; }
+    if (await redeem(f.code.value)){ msg.textContent = T('Unlocked!','¡Desbloqueado!'); unlockSeason(); const t = slides.find(s=>+s.dataset.num===11); if (t) t.scrollIntoView({behavior:'smooth'}); }
+    else msg.textContent = T("That code isn't valid.","Ese código no es válido.");
+  }catch(_){ msg.textContent = T('Something went wrong. Try again.','Algo salió mal. Inténtalo de nuevo.'); }
 });
 
 document.getElementById('restoreLink').addEventListener('click', e=>{ e.preventDefault(); document.getElementById('restore').hidden = false; });
 document.getElementById('restore').addEventListener('submit', async e=>{
   e.preventDefault();
   const f = e.target, msg = f.querySelector('.msg');
-  msg.textContent = 'Checking…';
+  msg.textContent = T('Checking…','Verificando…');
   try{
     const r = await fetch(PASS + '/restore', {method:'POST', credentials:'include', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({email: f.email.value, last4: f.last4.value})});
     const d = await r.json();
-    if (d.ok){ msg.textContent = 'Unlocked!'; unlockSeason(); const t = slides.find(s=>+s.dataset.num===11); if (t) t.scrollIntoView({behavior:'smooth'}); }
-    else msg.textContent = "No purchase found for that email and card.";
-  }catch(_){ msg.textContent = 'Something went wrong. Try again.'; }
+    if (d.ok){ msg.textContent = T('Unlocked!','¡Desbloqueado!'); unlockSeason(); const t = slides.find(s=>+s.dataset.num===11); if (t) t.scrollIntoView({behavior:'smooth'}); }
+    else msg.textContent = T("No purchase found for that email and card.","No encontramos una compra con ese correo y tarjeta.");
+  }catch(_){ msg.textContent = T('Something went wrong. Try again.','Algo salió mal. Inténtalo de nuevo.'); }
 });
 
 /* ===== Episode picker (tap the EP badge) ===== */
 const picker = document.getElementById('picker'), panel = picker.querySelector('.panel');
 function openPicker(){
   const cur = +current.dataset.num;
-  let html = '<div class="sec">Free</div>';
+  let html = '<div class="sec">'+T('Free','Gratis')+'</div>';
   for (let n = 0; n <= TOTAL; n++){
-    if (n === 11) html += `<div class="sec">${unlocked ? 'Season 1' : 'Unlock to watch'}</div>`;
+    if (n === 11) html += `<div class="sec">${unlocked ? T('Season 1','Temporada 1') : T('Unlock to watch','Desbloquea para ver')}</div>`;
     const free = n <= 10, open = free || unlocked;
-    html += `<button data-n="${n}" class="${n===cur?'cur':''} ${open?'':'locked'}">Episode ${n}<span class="tag ${free?'free':''}">${free?'FREE':(open?'':'🔒')}</span></button>`;
+    html += `<button data-n="${n}" class="${n===cur?'cur':''} ${open?'':'locked'}">${T('Episode','Episodio')} ${n}<span class="tag ${free?'free':''}">${free?T('FREE','GRATIS'):(open?'':'🔒')}</span></button>`;
   }
   panel.innerHTML = html;
   B.classList.add('picking');
@@ -404,6 +425,46 @@ panel.addEventListener('click', e=>{
   if (t){ t.scrollIntoView(); }
 });
 addEventListener('keydown', e=>{ if (e.key==='Escape') closePicker(); });
+
+/* ===== Subtitles (CC button) and site language ===== */
+let subLang = LS.get('subs') || (LANG === 'es' ? 'es' : 'off');
+let cues = [], cueKey = '';
+const subBox = document.getElementById('subs');
+const esc = t => t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/&lt;(\/?)i>/g,'<$1i>').replace(/\n/g,'<br>');
+let subData = null;
+async function loadSubs(){
+  B.classList.toggle('subson', subLang !== 'off');
+  const n = current.dataset.num, key = subLang + n;
+  if (key === cueKey) return;
+  cueKey = key; cues = [];
+  if (subLang === 'off' || !n) return;
+  try{
+    subData = subData || fetch('/subs.json?v=1').then(r=>r.json());
+    const d = await subData;
+    if (key === cueKey) cues = ((d[subLang] || {})[n] || []).map(c=>({a:c[0], b:c[1], h:esc(c[2])}));
+  }catch(_){ subData = null; cueKey = ''; }
+}
+let shown = '';
+function drawSubs(){
+  const t = v.currentTime, c = cues.filter(c=>t >= c.a && t < c.b).map(c=>c.h).join('<br>');
+  if (c !== shown){ shown = c; subBox.innerHTML = c ? '<span>' + c + '</span>' : ''; }
+  requestAnimationFrame(drawSubs);
+}
+requestAnimationFrame(drawSubs);
+v.addEventListener('loadstart', loadSubs);
+loadSubs();
+function openLang(){
+  const row = (k,val,label,on)=>`<button data-${k}="${val}" class="${on?'cur':''}">${label}<span class="tag">${on?'✓':''}</span></button>`;
+  panel.innerHTML = `<div class="sec">${T('Subtitles','Subtítulos')}</div>` + row('sub','off',T('Off','Desactivados'),subLang==='off') + row('sub','es','Español',subLang==='es') + row('sub','en','English',subLang==='en')
+    + `<div class="sec">${T('Site language','Idioma del sitio')}</div>` + row('site','es','Español',LANG==='es') + row('site','en','English',LANG==='en');
+  B.classList.add('picking');
+}
+feed.addEventListener('click', e=>{ if (e.target.closest('.cc')){ e.stopPropagation(); openLang(); } }, true);
+panel.addEventListener('click', e=>{
+  const s = e.target.closest('button[data-sub]'), l = e.target.closest('button[data-site]');
+  if (s){ subLang = s.dataset.sub; LS.set('subs', subLang); closePicker(); loadSubs(); }
+  if (l){ closePicker(); if (l.dataset.site !== LANG){ LS.set('lang', l.dataset.site); LS.set('subs', l.dataset.site === 'es' ? 'es' : 'off'); location.href = '/?lang=' + l.dataset.site + '#ep=' + (current.dataset.num || 0); } }
+});
 
 /* Swipe detection: whichever slide is mostly on screen becomes current */
 const io = new IntersectionObserver(entries=>{

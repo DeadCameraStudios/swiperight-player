@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Swipe Right">
+<link rel="icon" href="favicon.ico?v=2" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" href="favicon-96.png?v=2" sizes="96x96">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="alternate" hreflang="en" href="https://swiperight.film/">
+<link rel="alternate" hreflang="es" href="https://swiperight.film/es">
+<link rel="manifest" href="manifest.json">
+<title>SWIPE RIGHT, La Serie // Un match lo enciende todo.</title>
+<meta name="description" content="Un match. Un robo a un banco. Sin vuelta atrás. Mira gratis los primeros 11 episodios.">
+<meta property="og:title" content="SWIPE RIGHT, La Serie // Un match lo enciende todo.">
+<meta property="og:description" content="Un match. Un robo a un banco. Sin vuelta atrás. Mira gratis los primeros 11 episodios.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SWIPE RIGHT">
+<meta property="og:image" content="https://swiperight.film/share.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="SWIPE RIGHT, The Series. One match ignites everything.">
+<meta property="og:video" content="https://swiperight.film/share.mp4">
+<meta property="og:video:secure_url" content="https://swiperight.film/share.mp4">
+<meta property="og:video:type" content="video/mp4">
+<meta property="og:video:width" content="1200">
+<meta property="og:video:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://swiperight.film/share.jpg">
+<style>
+  :root{--red:#ff2d55;--ink:#0a0a0c}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overscroll-behavior:none}
+  body{overflow:hidden}
+
+  /* One persistent player behind the feed (keeps sound on across episodes) */
+  #stage{position:fixed;inset:0;z-index:0;background:#000;overflow:hidden}
+  .frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+         width:max(100vw, calc(100dvh * 9 / 16));height:max(100dvh, calc(100vw * 16 / 9))}
+  @media (min-aspect-ratio: 3/4){ .frame{width:calc(100dvh * 9 / 16);height:100dvh} }
+  .frame video{width:100%;height:100%;display:block;object-fit:cover;background:#000;pointer-events:none}
+  @media (min-aspect-ratio: 3/4){ .frame video{object-fit:contain} }
+  #stage.loading .frame{opacity:.25;transition:opacity .2s}
+
+  /* Feed: transparent full-screen slides on top; swipe = scroll-snap */
+  #feed{position:fixed;inset:0;z-index:1;overflow-y:scroll;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  #feed::-webkit-scrollbar{display:none}
+  .slide{position:relative;height:100vh;height:100dvh;width:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;cursor:pointer}
+
+  /* Start cover (one tap needed: browsers block sound before a tap) */
+  #cover{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+         background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.7));cursor:pointer}
+  .play{width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+        display:flex;align-items:center;justify-content:center;border:1.5px solid rgba(255,255,255,.5)}
+  .play::after{content:"";margin-left:6px;border-style:solid;border-width:16px 0 16px 26px;border-color:transparent transparent transparent #fff}
+  #cover small{font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+  body.started #cover{display:none}
+
+  /* Paused indicator */
+  #paused{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;display:none}
+  body.paused #paused{display:flex}
+
+  /* Overlays */
+  .hud{position:absolute;left:0;right:0;pointer-events:none;z-index:3;padding:0 18px}
+  .top{top:0;padding-top:max(14px, env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;
+       background:linear-gradient(180deg,rgba(0,0,0,.55),transparent)}
+  .brand{display:block;height:44px;width:auto;filter:drop-shadow(0 1px 6px rgba(0,0,0,.6))}
+  @media (min-width:700px){.brand{height:56px}}
+  .ep{font:inherit;font-size:13px;font-weight:700;color:#fff;background:rgba(0,0,0,.45);padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);
+       backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:6px}
+  .ep .car{font-size:10px;opacity:.8}
+  .pills{display:flex;gap:8px;align-items:center}
+  .cc{font:inherit;font-size:13px;font-weight:800;letter-spacing:.04em;color:#fff;background:rgba(0,0,0,.45);padding:7px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.18);
+      backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:auto;cursor:pointer}
+  body.subson .cc{background:#fff;color:#000}
+  #subs{position:fixed;left:0;right:0;bottom:calc(92px + env(safe-area-inset-bottom));z-index:3;pointer-events:none;text-align:center;padding:0 22px}
+  #subs span{display:inline;font-size:19px;line-height:1.5;font-weight:700;color:#fff;background:rgba(0,0,0,.62);padding:3px 8px;border-radius:6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+  @media (min-width:700px){#subs span{font-size:24px}}
+  body.onpaywall #subs,body.thanks #subs,body:not(.started) #subs{display:none}
+  /* Episode picker */
+  #picker{position:fixed;inset:0;z-index:20;display:none}
+  body.picking #picker{display:block}
+  #picker .scrim{position:absolute;inset:0;background:rgba(0,0,0,.35)}
+  #picker .panel{position:absolute;right:12px;top:calc(max(14px, env(safe-area-inset-top)) + 46px);width:220px;max-height:min(60vh,440px);overflow-y:auto;
+     background:rgba(16,16,20,.96);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:6px;box-shadow:0 20px 50px rgba(0,0,0,.6);
+     -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  #picker .sec{font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.55;padding:10px 10px 4px}
+  #picker button{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:#fff;font:inherit;font-size:15px;font-weight:600;
+     padding:11px 12px;border-radius:10px;cursor:pointer;text-align:left}
+  #picker button:hover{background:rgba(255,255,255,.08)}
+  #picker button.cur{background:var(--red)}
+  #picker button .tag{font-size:12px;font-weight:700}
+  #picker button .tag.free{color:#7dffb0}
+  #picker button.cur .tag{color:#fff}
+  #picker button.locked{opacity:.6}
+  .free{color:#7dffb0}
+  .bottom{bottom:0;padding-bottom:max(34px, calc(22px + env(safe-area-inset-bottom)))}
+  .hint{font-size:12px;opacity:0;text-align:center;animation:bob 1.8s ease-in-out infinite;transition:opacity .3s}
+  body.showhint .hint{opacity:.75}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+
+  /* Progress bar (tap / drag to scrub) */
+  #bar{position:fixed;left:0;right:0;bottom:0;height:22px;z-index:6;display:none;align-items:flex-end;cursor:pointer;touch-action:none;
+       padding-bottom:env(safe-area-inset-bottom)}
+  #bar .track{position:relative;width:100%;height:4px;background:rgba(255,255,255,.22);transition:height .15s}
+  #bar i{display:block;height:100%;width:0;background:var(--red)}
+  #bar:active .track,#bar.drag .track{height:7px}
+  body.started:not(.onpaywall) #bar{display:flex}
+
+  /* Paywall slide (opaque, covers the player) */
+  .paywall{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 26px;cursor:default;
+           background:radial-gradient(120% 80% at 50% 0%, #3a0613 0%, #0a0a0c 60%)}
+  .paywall h1{font-size:34px;line-height:1.05;font-weight:900;font-style:italic;color:var(--red);margin-bottom:10px}
+  .paywall h2{font-size:20px;font-weight:800;margin-bottom:8px}
+  .paywall p{font-size:15px;opacity:.85;max-width:340px;line-height:1.45;margin-bottom:24px}
+  .cta{display:inline-block;background:var(--red);color:#fff;text-decoration:none;font-weight:800;font-size:18px;
+       padding:16px 30px;border-radius:999px;box-shadow:0 10px 30px rgba(255,45,85,.35)}
+  .cta small{display:block;font-weight:600;font-size:12px;opacity:.9;margin-top:2px}
+  .fine{font-size:12px;opacity:.6;margin-top:16px}
+  .fine a{color:#fff}
+  .perks{list-style:none;margin:0 0 26px;font-size:14px;opacity:.9}
+  .perks li{margin:6px 0}
+  #restore{display:flex;flex-direction:column;gap:8px;margin-top:14px;width:min(320px,100%)}
+  #restore[hidden],#codeform[hidden]{display:none}
+  #codeform{display:flex;flex-direction:column;gap:8px;margin-top:14px;width:min(320px,100%)}
+  #codeform input{padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:16px;text-align:center;letter-spacing:.08em;text-transform:uppercase}
+  #codeform button{padding:12px;border-radius:999px;border:0;background:#fff;color:#000;font-weight:800;font-size:15px}
+  #restore input{padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:16px}
+  #restore button{padding:12px;border-radius:999px;border:0;background:#fff;color:#000;font-weight:800;font-size:15px}
+  .paywall .msg{font-size:13px;margin-top:8px;min-height:1em;color:#ffd0da}
+
+  /* Sound on/off button */
+  #snd{position:fixed;right:16px;bottom:calc(40px + env(safe-area-inset-bottom));z-index:6;display:none;align-items:center;gap:6px;
+       background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);color:#fff;font-weight:700;font-size:13px;
+       height:40px;min-width:40px;justify-content:center;padding:0 12px;border-radius:999px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  #snd .lbl{display:none}
+  body.muted #snd .lbl{display:inline}
+  body.started.muted:not(.onpaywall) #snd{display:flex}
+  /* Thank-you / unlock result screen */
+  #thanks{position:fixed;inset:0;z-index:15;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 26px;
+          background:radial-gradient(120% 80% at 50% 0%, #3a0613 0%, #0a0a0c 65%)}
+  body.thanks #thanks{display:flex}
+  #thanks .logo{height:64px;margin-bottom:18px}
+  #thanks h1{font-size:34px;font-weight:900;font-style:italic;color:var(--red);line-height:1.05;margin-bottom:10px}
+  #thanks p{font-size:15px;opacity:.85;max-width:340px;line-height:1.45;margin-bottom:24px}
+  #thanks .cta{border:0;cursor:pointer;font-family:inherit}
+  #thanks .sub{background:none;border:0;color:#fff;opacity:.7;font:inherit;font-size:14px;margin-top:16px;text-decoration:underline;cursor:pointer}
+  #thanks .spin{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;animation:sp 0.8s linear infinite;margin-bottom:12px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="stage"><div class="frame"><video id="v" playsinline webkit-playsinline preload="auto"></video></div></div>
+<div id="feed"></div>
+<div id="cover" role="button" aria-label="Play"><div class="play"></div><small>Tap to watch</small></div>
+<div id="paused"><div class="play"></div></div>
+<button id="snd" aria-label="Sound"><span class="ico">🔊</span><span class="lbl">Tap for sound</span></button>
+<div id="bar"><div class="track"><i></i></div></div>
+<div id="thanks" role="dialog" aria-live="polite"></div>
+<div id="subs" aria-live="off"></div>
+<div id="picker"><div class="scrim"></div><div class="panel" role="listbox" aria-label="Episodes"></div></div>
+
+<script>
+/* ===== Language ===== */
+const LS = { get(k){ try{ return localStorage.getItem(k); }catch(_){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(_){} } };
+const QL = new URLSearchParams(location.search).get('lang');
+const PAGE_ES = document.documentElement.lang === 'es';
+const LANG = (QL === 'es' || QL === 'en') ? QL : PAGE_ES ? 'es' : (LS.get('lang') || (/^es/i.test(navigator.language || '') ? 'es' : 'en'));
+if (QL || PAGE_ES) LS.set('lang', LANG);
+document.documentElement.lang = LANG;
+const T = (en, es) => LANG === 'es' ? es : en;
+document.querySelector('#cover small').textContent = T('Tap to watch', 'Toca para ver');
+document.querySelector('#snd .lbl').textContent = T('Tap for sound', 'Toca para activar el sonido');
+/* ===== Config ===== */
+const VIDEO_BASE = "https://media.swiperight.film/";        // where ep00.mp4 ... ep10.mp4 live
+const FREE = [0,1,2,3,4,5,6,7,8,9,10].map(n=>[n, VIDEO_BASE + "ep" + String(n).padStart(2,"0") + ".mp4"]);
+const TOTAL = 51;
+const PASS = "https://pass.swiperight.film";               // unlock service (Cloudflare Worker)
+const CHECKOUT_URL = "https://buy.stripe.com/3cI8wRdxC2UEakZ57q4ZG00";                 // Stripe Payment Link, $6.99 one-time
+const B = document.body;
+
+/* ===== Build slides ===== */
+const feed = document.getElementById('feed');
+const slides = [];
+function makeSlide(num, src, paid){
+  const s = document.createElement('section');
+  s.className = 'slide';
+  s.dataset.src = src;
+  s.dataset.num = num;
+  s.innerHTML = `
+    <div class="hud top">
+      <img class="brand" src="logo.webp" width="480" height="168" alt="$WIPE RIGHT — The Series">
+      <div class="pills"><button class="cc" aria-label="${T('Subtitles and language','Subtítulos e idioma')}">CC</button><button class="ep" aria-label="${T('Choose episode','Elegir episodio')}">EP ${num}${paid ? '' : ' <span class="free">· '+T('FREE','GRATIS')+'</span>'} <span class="car">▼</span></button></div>
+    </div>
+    <div class="hud bottom"><div class="hint">${num < TOTAL ? T('Swipe up for Episode ','Desliza hacia arriba para el Episodio ')+(num+1)+' ↑' : T('Season 1 complete','Fin de la Temporada 1')}</div></div>`;
+  return s;
+}
+FREE.forEach(([num,src],i)=>{ const s = makeSlide(num, src, false); s.dataset.index = i; feed.appendChild(s); slides.push(s); });
+const pw = document.createElement('section');
+pw.className = 'slide paywall';
+pw.innerHTML = `
+  <h1>${T(`Don't stop now.`,`No pares ahora.`)}</h1>
+  <h2>${T(`Episodes 11–${TOTAL} are waiting.`,`Te esperan los episodios 11 al ${TOTAL}.`)}</h2>
+  <p>${T(`Dixie and Wyatt's first date just turned into a getaway. Unlock the rest of Season 1 and see how far they run.`,`La primera cita de Dixie y Wyatt acaba de convertirse en una fuga. Desbloquea el resto de la Temporada 1 y descubre hasta dónde llegan.`)}</p>
+  <ul class="perks"><li>✓ ${T(`All ${TOTAL - 10} remaining episodes`,`Los ${TOTAL - 10} episodios restantes`)}</li><li>✓ ${T(`One-time purchase — yours to keep`,`Un solo pago: son tuyos para siempre`)}</li><li>✓ ${T(`Apple Pay & cards`,`Apple Pay y tarjetas`)}</li></ul>
+  <a class="cta" href="${CHECKOUT_URL + T('', '?locale=es')}">${T(`Unlock Season 1`,`Desbloquear Temporada 1`)}<small>${T(`$6.99 one-time · Apple Pay accepted`,`US$6.99, un solo pago · Aceptamos Apple Pay`)}</small></a>
+  <div class="fine">${T(`Already bought it?`,`¿Ya la compraste?`)} <a href="#" id="restoreLink">${T(`Restore purchase`,`Restaurar compra`)}</a> · <a href="#" id="codeLink">${T(`Have an access code?`,`¿Tienes un código de acceso?`)}</a></div>
+  <form id="codeform" hidden>
+    <input type="text" name="code" placeholder="SR-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+    ${T(`<button type="submit">Unlock</button>`,`<button type="submit">Desbloquear</button>`)}
+    <div class="msg"></div>
+  </form>
+  <form id="restore" hidden>
+    <input type="email" name="email" placeholder="${T(`Email used at checkout`,`Correo que usaste al pagar`)}" required autocomplete="email">
+    <input type="text" name="last4" placeholder="${T(`Last 4 digits on your receipt`,`Últimos 4 dígitos de tu recibo`)}" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required>
+    ${T(`<button type="submit">Restore</button>`,`<button type="submit">Restaurar</button>`)}
+    <div class="msg"></div>
+  </form>
+  <div class="msg" id="pwmsg"></div>`;
+feed.appendChild(pw);
+
+/* ===== One persistent native player (sound stays on after one tap) ===== */
+const stage = document.getElementById('stage');
+const v = document.getElementById('v');
+const fill = document.querySelector('#bar i');
+let current = slides[0], started = false;
+
+function syncMute(){
+  B.classList.toggle('muted', v.muted || v.volume === 0);
+  document.querySelector('#snd .ico').textContent = (v.muted || v.volume === 0) ? '🔇' : '🔊';
+}
+v.addEventListener('volumechange', syncMute);
+v.addEventListener('play', ()=>{ B.classList.remove('paused'); syncMute(); });
+v.addEventListener('pause', ()=>{ if (!B.classList.contains('onpaywall') && !v.ended) B.classList.add('paused'); });
+v.addEventListener('waiting', ()=> stage.classList.add('loading'));
+v.addEventListener('playing', ()=> stage.classList.remove('loading'));
+v.addEventListener('ended', ()=>{ const n = current.nextElementSibling; if (n) n.scrollIntoView({behavior:'smooth'}); });
+v.addEventListener('timeupdate', ()=>{
+  const d = v.duration || 0, t = v.currentTime;
+  B.classList.toggle('showhint', t < 2 || (d && d - t < 2));
+  if (!bar.classList.contains('drag') && d) fill.style.width = (t/d*100)+'%';
+});
+
+async function playWithSound(){
+  try{ v.muted = false; await v.play(); }
+  catch(e){ try{ v.muted = true; await v.play(); }catch(_){} }
+  syncMute();
+}
+
+function show(slide){
+  current = slide;
+  const src = slide.dataset.src;
+  if (!src){ B.classList.add('onpaywall'); v.pause(); return; }
+  B.classList.remove('onpaywall','paused');
+  if (!started) return;
+  if (v.dataset.src !== src){
+    B.classList.add('showhint'); fill.style.width = '0';
+    v.dataset.src = src; v.src = src;
+    // warm up the next episode
+    const n = slide.nextElementSibling;
+    if (n && n.dataset.src){ const l = document.createElement('link'); l.rel='preload'; l.as='video'; l.href=n.dataset.src; document.head.appendChild(l); }
+  }
+  playWithSound();
+}
+
+/* First tap: start with sound (the only tap a viewer ever needs) */
+document.getElementById('cover').addEventListener('click', ()=>{
+  started = true; B.classList.add('started');
+  v.muted = false;
+  show(current);
+});
+
+/* Tap the video to pause / resume */
+slides.forEach(s=> s.addEventListener('click', ()=>{ if (!started) return; if (v.paused) playWithSound(); else v.pause(); }));
+
+/* Sound on/off */
+document.getElementById('snd').addEventListener('click', e=>{
+  e.stopPropagation();
+  if (v.muted || v.volume === 0){ v.volume = 1; v.muted = false; v.play().catch(()=>{}); } else { v.muted = true; }
+  syncMute();
+});
+
+/* Progress bar: tap or drag to scrub */
+const bar = document.getElementById('bar');
+function seekTo(x){
+  const r = bar.getBoundingClientRect(), f = Math.min(1, Math.max(0, (x - r.left) / r.width));
+  fill.style.width = (f*100)+'%';
+  if (v.duration) v.currentTime = f * v.duration;
+}
+bar.addEventListener('pointerdown', e=>{ e.stopPropagation(); bar.classList.add('drag'); bar.setPointerCapture(e.pointerId); seekTo(e.clientX); });
+bar.addEventListener('pointermove', e=>{ if (bar.classList.contains('drag')) seekTo(e.clientX); });
+bar.addEventListener('pointerup', ()=> bar.classList.remove('drag'));
+bar.addEventListener('click', e=> e.stopPropagation());
+
+/* ===== Unlock (one-time purchase) ===== */
+let unlocked = false;
+function unlockSeason(){
+  if (unlocked) return; unlocked = true;
+  const frag = document.createDocumentFragment();
+  for (let n = 11; n <= TOTAL; n++){
+    const s = makeSlide(n, `${PASS}/v/ep${String(n).padStart(2,'0')}.mp4`, true);
+    s.addEventListener('click', ()=>{ if (!started) return; if (v.paused) playWithSound(); else v.pause(); });
+    frag.appendChild(s); slides.push(s); io.observe(s);
+  }
+  feed.insertBefore(frag, pw);
+  pw.remove();
+  slides.forEach(s=>{ const h = s.querySelector('.hint'); const n = +s.dataset.num; if (h && n === 10) h.textContent = T('Swipe up for Episode 11 ↑','Desliza hacia arriba para el Episodio 11 ↑'); });
+  // Deep link after purchase: #ep=11
+  const m = location.hash.match(/ep=(\d+)/);
+  if (m && !fromCheckout){ const t = slides.find(s=>+s.dataset.num===+m[1]); if (t){ t.scrollIntoView(); current = t; } }
+}
+/* ===== Thank-you screen after checkout ===== */
+const TH = document.getElementById('thanks');
+const Q = new URLSearchParams(location.search);
+const fromCheckout = (Q.has('unlocked') || Q.has('unlock')) && !Q.has('code');
+const failedSid = Q.get('sid') || '';
+function thanks(html){ TH.innerHTML = '<img class="logo" src="logo.webp" alt="">' + html; B.classList.add('thanks'); }
+function goTo(n){
+  B.classList.remove('thanks');
+  history.replaceState(null, '', '/');
+  const t = slides.find(s=>+s.dataset.num===n) || pw;
+  started = true; B.classList.add('started'); v.muted = false;
+  t.scrollIntoView(); show(t);
+}
+function showRestore(){
+  B.classList.remove('thanks'); history.replaceState(null, '', '/');
+  pw.scrollIntoView(); document.getElementById('restore').hidden = false;
+}
+if (fromCheckout) thanks('<div class="spin"></div><p>'+T(`Unlocking Season 1…`,`Desbloqueando la Temporada 1…`)+'</p>');
+function afterStatus(ok){
+  if (!fromCheckout) return;
+  if (ok){
+    thanks(`<h1>${T(`Thank you!`,`¡Gracias!`)}</h1><p>${T(`Season 1 is unlocked on this device. Episodes 11–${TOTAL} are yours to keep.`,`La Temporada 1 está desbloqueada en este dispositivo. Los episodios 11 al ${TOTAL} son tuyos para siempre.`)}</p>
+      <button class="cta" id="go11">${T(`Continue to Episode 11 ▶`,`Continuar al Episodio 11 ▶`)}<small>${T(`Sound on`,`Con sonido`)}</small></button>`);
+    document.getElementById('go11').addEventListener('click', ()=> goTo(11));
+  } else {
+    thanks(`<h1>${T(`Almost there.`,`Ya casi.`)}</h1><p>${T(`Your payment went through, but we couldn't finish unlocking this device. You won't be charged again.`,`Tu pago se realizó, pero no pudimos terminar de desbloquear este dispositivo. No se te cobrará de nuevo.`)}</p>
+      ${failedSid ? `<button class="cta" id="retry">${T(`Try again<small>Finish unlocking</small>`,`Reintentar<small>Terminar de desbloquear</small>`)}</button>` : ''}
+      <button class="sub" id="rest">${T(`Restore with email + card`,`Restaurar con correo y tarjeta`)}</button>
+      <button class="sub" id="back">${T(`Back to free episodes`,`Volver a los episodios gratis`)}</button>`);
+    const r = document.getElementById('retry'); if (r) r.addEventListener('click', ()=>{ location.href = PASS + '/claim?session_id=' + encodeURIComponent(failedSid); });
+    document.getElementById('rest').addEventListener('click', showRestore);
+    document.getElementById('back').addEventListener('click', ()=>{ B.classList.remove('thanks'); history.replaceState(null,'','/'); });
+  }
+}
+async function redeem(code){
+  const r = await fetch(PASS + '/redeem', {method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body: JSON.stringify({code})});
+  return (await r.json()).ok;
+}
+const linkCode = Q.get('code');
+if (linkCode){
+  thanks('<div class="spin"></div><p>'+T(`Checking your code…`,`Verificando tu código…`)+'</p>');
+  redeem(linkCode).then(ok=>{
+    if (ok){
+      unlockSeason();
+      thanks(`<h1>${T(`You're in!`,`¡Ya estás dentro!`)}</h1><p>${T(`Your access code unlocked all of Season 1 on this device. Enjoy the ride.`,`Tu código desbloqueó toda la Temporada 1 en este dispositivo. Disfruta el viaje.`)}</p>
+        <button class="cta" id="go0">${T(`Start watching ▶<small>Episode 0 · sound on</small>`,`Empezar a ver ▶<small>Episodio 0 · con sonido</small>`)}</button>
+        <button class="sub" id="go11b">${T(`Skip to Episode 11`,`Ir al Episodio 11`)}</button>`);
+      document.getElementById('go0').addEventListener('click', ()=> goTo(0));
+      document.getElementById('go11b').addEventListener('click', ()=> goTo(11));
+    } else {
+      thanks(`<h1>${T(`Code not valid.`,`Código no válido.`)}</h1><p>${T(`That access code didn't work. Check it and try again on the unlock screen, or start with the free episodes.`,`Ese código no funcionó. Revísalo e inténtalo de nuevo en la pantalla de desbloqueo, o empieza con los episodios gratis.`)}</p>
+        <button class="cta" id="back0">${T(`Watch free episodes ▶`,`Ver episodios gratis ▶`)}</button>`);
+      document.getElementById('back0').addEventListener('click', ()=> goTo(0));
+    }
+  }).catch(()=>{ B.classList.remove('thanks'); });
+} else {
+  fetch(PASS + '/status', {credentials:'include', cache:'no-store'})
+    .then(r=>r.json()).then(d=>{ if (d.unlocked) unlockSeason(); afterStatus(!!d.unlocked); }).catch(()=> afterStatus(false));
+}
+document.getElementById('codeLink').addEventListener('click', e=>{ e.preventDefault(); document.getElementById('codeform').hidden = false; document.getElementById('restore').hidden = true; });
+document.getElementById('codeform').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const f = e.target, msg = f.querySelector('.msg');
+  msg.textContent = T('Checking…','Verificando…');
+  try{
+    if (await redeem(f.code.value)){ msg.textContent = T('Unlocked!','¡Desbloqueado!'); unlockSeason(); const t = slides.find(s=>+s.dataset.num===11); if (t) t.scrollIntoView({behavior:'smooth'}); }
+    else msg.textContent = T("That code isn't valid.","Ese código no es válido.");
+  }catch(_){ msg.textContent = T('Something went wrong. Try again.','Algo salió mal. Inténtalo de nuevo.'); }
+});
+
+document.getElementById('restoreLink').addEventListener('click', e=>{ e.preventDefault(); document.getElementById('restore').hidden = false; });
+document.getElementById('restore').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const f = e.target, msg = f.querySelector('.msg');
+  msg.textContent = T('Checking…','Verificando…');
+  try{
+    const r = await fetch(PASS + '/restore', {method:'POST', credentials:'include', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({email: f.email.value, last4: f.last4.value})});
+    const d = await r.json();
+    if (d.ok){ msg.textContent = T('Unlocked!','¡Desbloqueado!'); unlockSeason(); const t = slides.find(s=>+s.dataset.num===11); if (t) t.scrollIntoView({behavior:'smooth'}); }
+    else msg.textContent = T("No purchase found for that email and card.","No encontramos una compra con ese correo y tarjeta.");
+  }catch(_){ msg.textContent = T('Something went wrong. Try again.','Algo salió mal. Inténtalo de nuevo.'); }
+});
+
+/* ===== Episode picker (tap the EP badge) ===== */
+const picker = document.getElementById('picker'), panel = picker.querySelector('.panel');
+function openPicker(){
+  const cur = +current.dataset.num;
+  let html = '<div class="sec">'+T('Free','Gratis')+'</div>';
+  for (let n = 0; n <= TOTAL; n++){
+    if (n === 11) html += `<div class="sec">${unlocked ? T('Season 1','Temporada 1') : T('Unlock to watch','Desbloquea para ver')}</div>`;
+    const free = n <= 10, open = free || unlocked;
+    html += `<button data-n="${n}" class="${n===cur?'cur':''} ${open?'':'locked'}">${T('Episode','Episodio')} ${n}<span class="tag ${free?'free':''}">${free?T('FREE','GRATIS'):(open?'':'🔒')}</span></button>`;
+  }
+  panel.innerHTML = html;
+  B.classList.add('picking');
+  const c = panel.querySelector('.cur'); if (c) c.scrollIntoView({block:'center'});
+}
+function closePicker(){ B.classList.remove('picking'); }
+feed.addEventListener('click', e=>{
+  const b = e.target.closest('.ep'); if (!b) return;
+  e.stopPropagation(); openPicker();
+}, true);
+picker.querySelector('.scrim').addEventListener('click', closePicker);
+panel.addEventListener('click', e=>{
+  const b = e.target.closest('button[data-n]'); if (!b) return;
+  const n = +b.dataset.n; closePicker();
+  const t = slides.find(s=>+s.dataset.num===n) || (n > 10 ? pw : null);
+  if (t){ t.scrollIntoView(); }
+});
+addEventListener('keydown', e=>{ if (e.key==='Escape') closePicker(); });
+
+/* ===== Subtitles (CC button) and site language ===== */
+let subLang = LS.get('subs') || (LANG === 'es' ? 'es' : 'off');
+let cues = [], cueKey = '';
+const subBox = document.getElementById('subs');
+const esc = t => t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/&lt;(\/?)i>/g,'<$1i>').replace(/\n/g,'<br>');
+let subData = null;
+async function loadSubs(){
+  B.classList.toggle('subson', subLang !== 'off');
+  const n = current.dataset.num, key = subLang + n;
+  if (key === cueKey) return;
+  cueKey = key; cues = [];
+  if (subLang === 'off' || !n) return;
+  try{
+    subData = subData || fetch('/subs.json?v=1').then(r=>r.json());
+    const d = await subData;
+    if (key === cueKey) cues = ((d[subLang] || {})[n] || []).map(c=>({a:c[0], b:c[1], h:esc(c[2])}));
+  }catch(_){ subData = null; cueKey = ''; }
+}
+let shown = '';
+function drawSubs(){
+  const t = v.currentTime, c = cues.filter(c=>t >= c.a && t < c.b).map(c=>c.h).join('<br>');
+  if (c !== shown){ shown = c; subBox.innerHTML = c ? '<span>' + c + '</span>' : ''; }
+  requestAnimationFrame(drawSubs);
+}
+requestAnimationFrame(drawSubs);
+v.addEventListener('loadstart', loadSubs);
+loadSubs();
+function openLang(){
+  const row = (k,val,label,on)=>`<button data-${k}="${val}" class="${on?'cur':''}">${label}<span class="tag">${on?'✓':''}</span></button>`;
+  panel.innerHTML = `<div class="sec">${T('Subtitles','Subtítulos')}</div>` + row('sub','off',T('Off','Desactivados'),subLang==='off') + row('sub','es','Español',subLang==='es') + row('sub','en','English',subLang==='en')
+    + `<div class="sec">${T('Site language','Idioma del sitio')}</div>` + row('site','es','Español',LANG==='es') + row('site','en','English',LANG==='en');
+  B.classList.add('picking');
+}
+feed.addEventListener('click', e=>{ if (e.target.closest('.cc')){ e.stopPropagation(); openLang(); } }, true);
+panel.addEventListener('click', e=>{
+  const s = e.target.closest('button[data-sub]'), l = e.target.closest('button[data-site]');
+  if (s){ subLang = s.dataset.sub; LS.set('subs', subLang); closePicker(); loadSubs(); }
+  if (l){ closePicker(); if (l.dataset.site !== LANG){ LS.set('lang', l.dataset.site); LS.set('subs', l.dataset.site === 'es' ? 'es' : 'off'); location.href = '/?lang=' + l.dataset.site + '#ep=' + (current.dataset.num || 0); } }
+});
+
+/* Swipe detection: whichever slide is mostly on screen becomes current */
+const io = new IntersectionObserver(entries=>{
+  entries.forEach(en=>{ if (en.isIntersecting && en.intersectionRatio > 0.6 && en.target !== current) show(en.target); });
+},{root:feed, threshold:[0.6]});
+[...slides, pw].forEach(s=>io.observe(s));
+
+/* Deep link: #ep=5 */
+const m = location.hash.match(/ep=(\d+)/);
+if (m){ const t = slides.find(s=>FREE[s.dataset.index][0]==+m[1]); if (t){ t.scrollIntoView(); current = t; } }
+
+/* Keyboard (desktop): arrows move between episodes, space pauses */
+addEventListener('keydown', e=>{
+  if (e.key===' ' && started){ e.preventDefault(); current.click(); return; }
+  if (!['ArrowDown','ArrowUp','PageDown','PageUp'].includes(e.key)) return;
+  e.preventDefault();
+  const h = feed.clientHeight, i = Math.round(feed.scrollTop / h);
+  const dir = (e.key==='ArrowDown'||e.key==='PageDown') ? 1 : -1;
+  feed.scrollTo({top:(i+dir)*h, behavior:'smooth'});
+});
+</script>
+</body>
+</html>
