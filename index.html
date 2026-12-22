@@ -9,38 +9,36 @@
 <meta property="og:title" content="$WIPE RIGHT — The Series">
 <meta property="og:description" content="Their first date was a bank robbery. Watch free.">
 <style>
-  :root{
-    --red:#ff2d55;
-    --ink:#0a0a0c;
-  }
+  :root{--red:#ff2d55;--ink:#0a0a0c}
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overscroll-behavior:none}
   body{overflow:hidden}
 
-  /* Feed: one full-screen slide per episode, snap scrolling = swipe */
-  #feed{position:fixed;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-  #feed::-webkit-scrollbar{display:none}
-  .slide{position:relative;height:100vh;height:100dvh;width:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#000}
-
-  /* Video fills the screen like DramaBox: 9:16 frame scaled to cover */
+  /* One persistent player behind the feed (keeps sound on across episodes) */
+  #stage{position:fixed;inset:0;z-index:0;background:#000;overflow:hidden}
   .frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
          width:max(100vw, calc(100dvh * 9 / 16));height:max(100dvh, calc(100vw * 16 / 9))}
-  /* On wide screens (desktop) show the full 9:16 frame centered instead of cropping */
-  @media (min-aspect-ratio: 3/4){
-    .frame{width:calc(100dvh * 9 / 16);height:100dvh}
-  }
-  .frame iframe{width:100%;height:100%;border:0;display:block}
+  @media (min-aspect-ratio: 3/4){ .frame{width:calc(100dvh * 9 / 16);height:100dvh} }
+  .frame iframe{width:100%;height:100%;border:0;display:block;pointer-events:none}
+  #stage.loading .frame{opacity:.25;transition:opacity .2s}
 
-  /* Tap-to-play cover (needed once: phones block autoplay with sound) */
-  .cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
-         background:#000 center/cover no-repeat;cursor:pointer;z-index:2}
-  .cover::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.65))}
-  .cover > *{position:relative}
+  /* Feed: transparent full-screen slides on top; swipe = scroll-snap */
+  #feed{position:fixed;inset:0;z-index:1;overflow-y:scroll;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  #feed::-webkit-scrollbar{display:none}
+  .slide{position:relative;height:100vh;height:100dvh;width:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;cursor:pointer}
+
+  /* Start cover (one tap needed: browsers block sound before a tap) */
+  #cover{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+         background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.7));cursor:pointer}
   .play{width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
         display:flex;align-items:center;justify-content:center;border:1.5px solid rgba(255,255,255,.5)}
   .play::after{content:"";margin-left:6px;border-style:solid;border-width:16px 0 16px 26px;border-color:transparent transparent transparent #fff}
-  .cover small{font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
-  .slide.started .cover{display:none}
+  #cover small{font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+  body.started #cover{display:none}
+
+  /* Paused indicator */
+  #paused{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;display:none}
+  body.paused #paused{display:flex}
 
   /* Overlays */
   .hud{position:absolute;left:0;right:0;pointer-events:none;z-index:3;padding:0 18px}
@@ -50,18 +48,22 @@
   @media (min-width:700px){.brand{height:56px}}
   .ep{font-size:13px;font-weight:700;background:rgba(0,0,0,.45);padding:6px 10px;border-radius:999px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   .free{color:#7dffb0}
-  .bottom{bottom:0;padding-bottom:max(18px, env(safe-area-inset-bottom));pointer-events:none}
+  .bottom{bottom:0;padding-bottom:max(18px, env(safe-area-inset-bottom))}
   .hint{font-size:12px;opacity:.75;text-align:center;animation:bob 1.8s ease-in-out infinite}
   @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-  .slide:last-of-type .hint{display:none}
 
-  /* Paywall slide */
-  .paywall{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 26px;
+  /* Progress bar */
+  #bar{position:fixed;left:0;right:0;bottom:0;height:3px;z-index:4;background:rgba(255,255,255,.18);pointer-events:none}
+  #bar i{display:block;height:100%;width:0;background:var(--red)}
+  body.onpaywall #bar{display:none}
+
+  /* Paywall slide (opaque, covers the player) */
+  .paywall{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 26px;cursor:default;
            background:radial-gradient(120% 80% at 50% 0%, #3a0613 0%, #0a0a0c 60%)}
   .paywall h1{font-size:34px;line-height:1.05;font-weight:900;font-style:italic;color:var(--red);margin-bottom:10px}
   .paywall h2{font-size:20px;font-weight:800;margin-bottom:8px}
   .paywall p{font-size:15px;opacity:.85;max-width:340px;line-height:1.45;margin-bottom:24px}
-  .cta{pointer-events:auto;display:inline-block;background:var(--red);color:#fff;text-decoration:none;font-weight:800;font-size:18px;
+  .cta{display:inline-block;background:var(--red);color:#fff;text-decoration:none;font-weight:800;font-size:18px;
        padding:16px 30px;border-radius:999px;box-shadow:0 10px 30px rgba(255,45,85,.35)}
   .cta small{display:block;font-weight:600;font-size:12px;opacity:.9;margin-top:2px}
   .fine{font-size:12px;opacity:.6;margin-top:16px}
@@ -69,14 +71,19 @@
   .perks{list-style:none;margin:0 0 26px;font-size:14px;opacity:.9}
   .perks li{margin:6px 0}
 
-  /* Sound nudge if the browser forced mute */
-  .unmute{position:absolute;right:16px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:4;display:none;pointer-events:auto;
+  /* Sound button: only shows if the browser actually forced mute */
+  #unmute{position:fixed;right:16px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:6;display:none;
           background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.4);color:#fff;font-weight:700;font-size:13px;padding:10px 14px;border-radius:999px}
-  .slide.muted .unmute{display:block}
+  body.started.muted:not(.onpaywall) #unmute{display:block}
 </style>
 </head>
 <body>
+<div id="stage"><div class="frame"></div></div>
 <div id="feed"></div>
+<div id="cover" role="button" aria-label="Play"><div class="play"></div><small>Tap to watch</small></div>
+<div id="paused"><div class="play"></div></div>
+<button id="unmute">🔊 Tap for sound</button>
+<div id="bar"><i></i></div>
 
 <script src="https://player.vimeo.com/api/player.js"></script>
 <script>
@@ -88,32 +95,25 @@ const FREE = [                                                // Episode number 
   [5,"1257143334"],[6,"1257143349"],[7,"1257143389"],[8,"1257143519"],[9,"1257143788"],[10,"1257143805"]
 ];
 const TOTAL = 51;
+const B = document.body;
 
 /* ===== Build slides ===== */
 const feed = document.getElementById('feed');
 const slides = [];
-
 FREE.forEach(([num,id],i)=>{
   const s = document.createElement('section');
   s.className = 'slide';
   s.dataset.id = id;
   s.dataset.index = i;
   s.innerHTML = `
-    <div class="frame"></div>
-    <div class="cover" role="button" aria-label="Play episode ${num}">
-      <div class="play"></div><small>${i===0?'Tap to watch':'Tap to play'}</small>
-    </div>
     <div class="hud top">
       <img class="brand" src="logo.png" alt="$WIPE RIGHT — The Series">
       <div class="ep">EP ${num} <span class="free">· FREE</span></div>
     </div>
-    <div class="hud bottom"><div class="hint">Swipe up for Episode ${num+1} ↑</div></div>
-    <button class="unmute">🔊 Tap for sound</button>`;
+    <div class="hud bottom"><div class="hint">Swipe up for ${i===FREE.length-1?'more':'Episode '+(num+1)} ↑</div></div>`;
   feed.appendChild(s);
   slides.push(s);
 });
-
-// Paywall slide after the last free episode
 const pw = document.createElement('section');
 pw.className = 'slide paywall';
 pw.innerHTML = `
@@ -125,73 +125,93 @@ pw.innerHTML = `
   <div class="fine">Already a member? <a href="${SERIES_URL}">Log in to keep watching</a></div>`;
 feed.appendChild(pw);
 
-/* ===== Players ===== */
-const players = new Map();       // slide -> Vimeo.Player
-let soundUnlocked = false;
+/* ===== One persistent player ===== */
+const stage = document.getElementById('stage');
+let player = null, currentId = null, current = slides[0];
 
-function ensurePlayer(s){
-  if (players.has(s)) return players.get(s);
+function makePlayer(id){
   const iframe = document.createElement('iframe');
-  iframe.src = `https://player.vimeo.com/video/${s.dataset.id}?playsinline=1&title=0&byline=0&portrait=0&dnt=1&controls=1&autopause=1`;
+  iframe.src = `https://player.vimeo.com/video/${id}?playsinline=1&controls=0&title=0&byline=0&portrait=0&dnt=1&autopause=0`;
   iframe.allow = 'autoplay; fullscreen; picture-in-picture';
-  iframe.setAttribute('allowfullscreen','');
-  iframe.title = 'Swipe Right episode';
-  s.querySelector('.frame').appendChild(iframe);
+  iframe.title = 'Swipe Right';
+  stage.querySelector('.frame').appendChild(iframe);
   const p = new Vimeo.Player(iframe);
-  p.on('ended', ()=> goNext(s));
-  players.set(s, p);
+  currentId = id;
+  p.on('ended', ()=>{ const n = current.nextElementSibling; if (n) n.scrollIntoView({behavior:'smooth'}); });
+  p.on('timeupdate', d=>{ document.querySelector('#bar i').style.width = (d.percent*100)+'%'; });
+  p.on('play', ()=>{ B.classList.remove('paused'); syncMute(); });
+  p.on('pause', ()=>{ if (!B.classList.contains('onpaywall')) B.classList.add('paused'); });
+  p.on('volumechange', syncMute);
   return p;
 }
 
-async function playSlide(s, userGesture){
-  const p = ensurePlayer(s);
-  s.classList.add('started');
+async function syncMute(){
+  if (!player) return;
   try{
-    await p.setMuted(false);
-    await p.play();
-    s.classList.remove('muted');
-    soundUnlocked = true;
-  }catch(e){
-    // Browser blocked sound without a fresh tap: play muted and show the sound button
-    try{ await p.setMuted(true); await p.play(); s.classList.add('muted'); }catch(_){ s.classList.remove('started'); }
+    const [m, v] = await Promise.all([player.getMuted(), player.getVolume()]);
+    B.classList.toggle('muted', m || v === 0);
+  }catch(_){}
+}
+
+async function startWithSound(){
+  try{ await player.setVolume(1); await player.setMuted(false); await player.play(); }
+  catch(e){ try{ await player.setMuted(true); await player.play(); }catch(_){} }
+  syncMute();
+}
+
+async function show(slide){
+  current = slide;
+  const id = slide.dataset.id;
+  if (!id){ B.classList.add('onpaywall'); if (player) player.pause().catch(()=>{}); return; }
+  B.classList.remove('onpaywall','paused');
+  if (!B.classList.contains('started')) return;
+  if (id !== currentId){
+    stage.classList.add('loading');
+    document.querySelector('#bar i').style.width = '0';
+    try{ await player.loadVideo(id); }catch(_){}
+    currentId = id;
+    stage.classList.remove('loading');
   }
+  await startWithSound();
 }
 
-function goNext(s){
-  const next = s.nextElementSibling;
-  if (next) next.scrollIntoView({behavior:'smooth'});
-}
-
-// Tap handlers
-slides.forEach(s=>{
-  s.querySelector('.cover').addEventListener('click', ()=> playSlide(s, true));
-  s.querySelector('.unmute').addEventListener('click', async ()=>{
-    const p = ensurePlayer(s); await p.setMuted(false); await p.play().catch(()=>{}); s.classList.remove('muted');
-  });
+/* First tap: start the episode in view with sound */
+document.getElementById('cover').addEventListener('click', ()=>{
+  B.classList.add('started');
+  if (!player){ player = makePlayer(current.dataset.id || slides[0].dataset.id); }
+  show(current);
 });
 
-// Play the slide in view, pause the rest, preload the next one
+/* Tap the video to pause / resume */
+slides.forEach(s=> s.addEventListener('click', async ()=>{
+  if (!player) return;
+  const paused = await player.getPaused().catch(()=>false);
+  if (paused) startWithSound(); else player.pause().catch(()=>{});
+}));
+
+/* Sound button (only appears if the browser forced mute) */
+document.getElementById('unmute').addEventListener('click', async e=>{
+  e.stopPropagation();
+  if (!player) return;
+  await player.setVolume(1).catch(()=>{});
+  await player.setMuted(false).catch(()=>{});
+  await player.play().catch(()=>{});
+  syncMute();
+});
+
+/* Swipe detection: whichever slide is mostly on screen becomes current */
 const io = new IntersectionObserver(entries=>{
-  entries.forEach(en=>{
-    const s = en.target;
-    if (!s.dataset.id) return;                       // paywall slide
-    if (en.isIntersecting && en.intersectionRatio > 0.6){
-      const next = s.nextElementSibling;
-      if (next && next.dataset.id) ensurePlayer(next); // warm up the next episode
-      if (soundUnlocked) playSlide(s, false);         // auto-continue once the viewer has started
-    } else if (players.has(s)){
-      players.get(s).pause().catch(()=>{});
-    }
-  });
-},{root:feed, threshold:[0,0.6,1]});
-slides.forEach(s=>io.observe(s));
+  entries.forEach(en=>{ if (en.isIntersecting && en.intersectionRatio > 0.6 && en.target !== current) show(en.target); });
+},{root:feed, threshold:[0.6]});
+[...slides, pw].forEach(s=>io.observe(s));
 
-// Start at a specific episode via #ep=5
+/* Deep link: #ep=5 */
 const m = location.hash.match(/ep=(\d+)/);
-if (m){ const t = slides.find(s=>FREE[s.dataset.index][0]==+m[1]); if (t) t.scrollIntoView(); }
+if (m){ const t = slides.find(s=>FREE[s.dataset.index][0]==+m[1]); if (t){ t.scrollIntoView(); current = t; } }
 
-// Keyboard (desktop): arrows move between episodes
+/* Keyboard (desktop): arrows move between episodes, space pauses */
 addEventListener('keydown', e=>{
+  if (e.key===' ' && player){ e.preventDefault(); current.click(); return; }
   if (!['ArrowDown','ArrowUp','PageDown','PageUp'].includes(e.key)) return;
   e.preventDefault();
   const h = feed.clientHeight, i = Math.round(feed.scrollTop / h);
