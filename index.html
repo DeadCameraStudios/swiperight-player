@@ -46,8 +46,8 @@
   .hud{position:absolute;left:0;right:0;pointer-events:none;z-index:3;padding:0 18px}
   .top{top:0;padding-top:max(14px, env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;
        background:linear-gradient(180deg,rgba(0,0,0,.55),transparent)}
-  .brand{font-weight:900;font-style:italic;letter-spacing:-.02em;font-size:20px;color:var(--red);text-shadow:0 1px 8px rgba(0,0,0,.5)}
-  .brand span{color:#fff;font-weight:600;font-style:normal;font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin-left:6px;opacity:.8}
+  .brand{display:block;height:44px;width:auto;filter:drop-shadow(0 1px 6px rgba(0,0,0,.6))}
+  @media (min-width:700px){.brand{height:56px}}
   .ep{font-size:13px;font-weight:700;background:rgba(0,0,0,.45);padding:6px 10px;border-radius:999px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   .free{color:#7dffb0}
   .bottom{bottom:0;padding-bottom:max(18px, env(safe-area-inset-bottom));pointer-events:none}
@@ -104,7 +104,7 @@ FREE.forEach(([num,id],i)=>{
       <div class="play"></div><small>${i===0?'Tap to watch':'Tap to play'}</small>
     </div>
     <div class="hud top">
-      <div class="brand">$WIPE RIGHT<span>The Series</span></div>
+      <img class="brand" src="logo.png" alt="$WIPE RIGHT — The Series">
       <div class="ep">EP ${num} <span class="free">· FREE</span></div>
     </div>
     <div class="hud bottom"><div class="hint">Swipe up for Episode ${num+1} ↑</div></div>
