@@ -75,9 +75,8 @@
        backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:6px}
   .ep .car{font-size:10px;opacity:.8}
   .pills{display:flex;gap:8px;align-items:center}
-  .cc{font:inherit;font-size:13px;font-weight:800;letter-spacing:.04em;color:#fff;background:rgba(0,0,0,.45);padding:7px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.18);
+  .cc{display:flex;align-items:center;font:inherit;font-size:13px;font-weight:800;letter-spacing:.04em;color:#fff;background:rgba(0,0,0,.45);padding:7px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.18);
       backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:auto;cursor:pointer}
-  body.subson .cc{background:#fff;color:#000}
   #subs{position:fixed;left:0;right:0;bottom:calc(92px + env(safe-area-inset-bottom));z-index:3;pointer-events:none;text-align:center;padding:0 22px}
   #subs span{display:inline;font-size:19px;line-height:1.5;font-weight:700;color:#fff;background:rgba(0,0,0,.62);padding:3px 8px;border-radius:6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
   @media (min-width:700px){#subs span{font-size:24px}}
@@ -197,7 +196,7 @@ function makeSlide(num, src, paid){
   s.innerHTML = `
     <div class="hud top">
       <img class="brand" src="logo.webp" width="480" height="168" alt="$WIPE RIGHT — The Series">
-      <div class="pills"><button class="cc" aria-label="${T('Subtitles and language','Subtítulos e idioma')}">CC</button><button class="ep" aria-label="${T('Choose episode','Elegir episodio')}">EP ${num}${paid ? '' : ' <span class="free">· '+T('FREE','GRATIS')+'</span>'} <span class="car">▼</span></button></div>
+      <div class="pills"><button class="cc" aria-label="${T('Menu: subtitles and language','Menú: subtítulos e idioma')}"><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 1h16M1 7h16M1 13h16"/></svg></button><button class="ep" aria-label="${T('Choose episode','Elegir episodio')}">EP ${num}${paid ? '' : ' <span class="free">· '+T('FREE','GRATIS')+'</span>'} <span class="car">▼</span></button></div>
     </div>
     <div class="hud bottom"><div class="hint">${num < TOTAL ? T('Swipe up for Episode ','Desliza hacia arriba para el Episodio ')+(num+1)+' ↑' : T('Season 1 complete','Fin de la Temporada 1')}</div></div>`;
   return s;
