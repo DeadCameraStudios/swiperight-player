@@ -100,7 +100,10 @@
   .perks{list-style:none;margin:0 0 26px;font-size:14px;opacity:.9}
   .perks li{margin:6px 0}
   #restore{display:flex;flex-direction:column;gap:8px;margin-top:14px;width:min(320px,100%)}
-  #restore[hidden]{display:none}
+  #restore[hidden],#codeform[hidden]{display:none}
+  #codeform{display:flex;flex-direction:column;gap:8px;margin-top:14px;width:min(320px,100%)}
+  #codeform input{padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:16px;text-align:center;letter-spacing:.08em;text-transform:uppercase}
+  #codeform button{padding:12px;border-radius:999px;border:0;background:#fff;color:#000;font-weight:800;font-size:15px}
   #restore input{padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:16px}
   #restore button{padding:12px;border-radius:999px;border:0;background:#fff;color:#000;font-weight:800;font-size:15px}
   .paywall .msg{font-size:13px;margin-top:8px;min-height:1em;color:#ffd0da}
@@ -169,7 +172,12 @@ pw.innerHTML = `
   <p>Dixie and Wyatt's first date just turned into a getaway. Unlock the rest of Season 1 and see how far they run.</p>
   <ul class="perks"><li>✓ All ${TOTAL - 10} remaining episodes</li><li>✓ One-time purchase — yours to keep</li><li>✓ Apple Pay & cards</li></ul>
   <a class="cta" href="${CHECKOUT_URL}">Unlock Season 1<small>$6.99 one-time · Apple Pay accepted</small></a>
-  <div class="fine">Already bought it? <a href="#" id="restoreLink">Restore purchase</a></div>
+  <div class="fine">Already bought it? <a href="#" id="restoreLink">Restore purchase</a> · <a href="#" id="codeLink">Have an access code?</a></div>
+  <form id="codeform" hidden>
+    <input type="text" name="code" placeholder="SR-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+    <button type="submit">Unlock</button>
+    <div class="msg"></div>
+  </form>
   <form id="restore" hidden>
     <input type="email" name="email" placeholder="Email used at checkout" required autocomplete="email">
     <input type="text" name="last4" placeholder="Last 4 digits on your receipt" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required>
@@ -272,7 +280,7 @@ function unlockSeason(){
 /* ===== Thank-you screen after checkout ===== */
 const TH = document.getElementById('thanks');
 const Q = new URLSearchParams(location.search);
-const fromCheckout = Q.has('unlocked') || Q.has('unlock');
+const fromCheckout = (Q.has('unlocked') || Q.has('unlock')) && !Q.has('code');
 const failedSid = Q.get('sid') || '';
 function thanks(html){ TH.innerHTML = '<img class="logo" src="logo.webp" alt="">' + html; B.classList.add('thanks'); }
 function goTo(n){
@@ -303,8 +311,41 @@ function afterStatus(ok){
     document.getElementById('back').addEventListener('click', ()=>{ B.classList.remove('thanks'); history.replaceState(null,'','/'); });
   }
 }
-fetch(PASS + '/status', {credentials:'include', cache:'no-store'})
-  .then(r=>r.json()).then(d=>{ if (d.unlocked) unlockSeason(); afterStatus(!!d.unlocked); }).catch(()=> afterStatus(false));
+async function redeem(code){
+  const r = await fetch(PASS + '/redeem', {method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body: JSON.stringify({code})});
+  return (await r.json()).ok;
+}
+const linkCode = Q.get('code');
+if (linkCode){
+  thanks('<div class="spin"></div><p>Checking your code…</p>');
+  redeem(linkCode).then(ok=>{
+    if (ok){
+      unlockSeason();
+      thanks(`<h1>You're in!</h1><p>Your access code unlocked all of Season 1 on this device. Enjoy the ride.</p>
+        <button class="cta" id="go0">Start watching ▶<small>Episode 0 · sound on</small></button>
+        <button class="sub" id="go11b">Skip to Episode 11</button>`);
+      document.getElementById('go0').addEventListener('click', ()=> goTo(0));
+      document.getElementById('go11b').addEventListener('click', ()=> goTo(11));
+    } else {
+      thanks(`<h1>Code not valid.</h1><p>That access code didn't work. Check it and try again on the unlock screen, or start with the free episodes.</p>
+        <button class="cta" id="back0">Watch free episodes ▶</button>`);
+      document.getElementById('back0').addEventListener('click', ()=> goTo(0));
+    }
+  }).catch(()=>{ B.classList.remove('thanks'); });
+} else {
+  fetch(PASS + '/status', {credentials:'include', cache:'no-store'})
+    .then(r=>r.json()).then(d=>{ if (d.unlocked) unlockSeason(); afterStatus(!!d.unlocked); }).catch(()=> afterStatus(false));
+}
+document.getElementById('codeLink').addEventListener('click', e=>{ e.preventDefault(); document.getElementById('codeform').hidden = false; document.getElementById('restore').hidden = true; });
+document.getElementById('codeform').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const f = e.target, msg = f.querySelector('.msg');
+  msg.textContent = 'Checking…';
+  try{
+    if (await redeem(f.code.value)){ msg.textContent = 'Unlocked!'; unlockSeason(); const t = slides.find(s=>+s.dataset.num===11); if (t) t.scrollIntoView({behavior:'smooth'}); }
+    else msg.textContent = "That code isn't valid.";
+  }catch(_){ msg.textContent = 'Something went wrong. Try again.'; }
+});
 
 document.getElementById('restoreLink').addEventListener('click', e=>{ e.preventDefault(); document.getElementById('restore').hidden = false; });
 document.getElementById('restore').addEventListener('submit', async e=>{
