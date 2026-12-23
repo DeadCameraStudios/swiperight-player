@@ -110,6 +110,7 @@ gtag('consent', 'default', {ad_storage:'granted', ad_user_data:'granted', ad_per
   #picker button:hover,#picker a:hover{background:rgba(255,255,255,.08)}
   #picker a.ig{margin-top:6px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12);border-radius:0 0 10px 10px}
   #picker a.ig img{width:22px;height:22px;display:block}
+  #picker a.pp{font-size:13px;font-weight:500;opacity:.7;padding-top:9px;padding-bottom:9px}
   #picker button.cur{background:var(--red)}
   #picker button .tag{font-size:12px;font-weight:700}
   #picker button .tag.free{color:#7dffb0}
@@ -246,7 +247,8 @@ pw.innerHTML = `
     ${T(`<button type="submit">Restore</button>`,`<button type="submit">Restaurar</button>`)}
     <div class="msg"></div>
   </form>
-  <div class="msg" id="pwmsg"></div>`;
+  <div class="msg" id="pwmsg"></div>
+  <div class="fine"><a href="/privacy?lang=${LANG}">${T('Privacy policy','Política de privacidad')}</a></div>`;
 feed.appendChild(pw);
 /* Tracking: Unlock button → Stripe. A 350ms head start lets the checkout event leave before the page does */
 let ctaAt = 0;
@@ -545,7 +547,8 @@ function openLang(){
   const row = (k,val,label,on)=>`<button data-${k}="${val}" class="${on?'cur':''}">${label}<span class="tag">${on?'✓':''}</span></button>`;
   panel.innerHTML = `<div class="sec">${T('Subtitles','Subtítulos')}</div>` + row('sub','off',T('Off','Desactivados'),subLang==='off') + row('sub','es','Español',subLang==='es') + row('sub','en','English',subLang==='en')
     + `<div class="sec">${T('Site language','Idioma del sitio')}</div>` + row('site','es','Español',LANG==='es') + row('site','en','English',LANG==='en')
-    + `<a class="ig" href="https://www.instagram.com/deadcamerastudios/" target="_blank" rel="noopener"><span>${T('Follow Us','Síguenos')}</span><img src="/instagram.svg" alt="Instagram" width="22" height="22"></a>`;
+    + `<a class="ig" href="https://www.instagram.com/deadcamerastudios/" target="_blank" rel="noopener"><span>${T('Follow Us','Síguenos')}</span><img src="/instagram.svg" alt="Instagram" width="22" height="22"></a>`
+    + `<a class="pp" href="/privacy?lang=${LANG}">${T('Privacy','Privacidad')}</a>`;
   B.classList.add('picking');
 }
 feed.addEventListener('click', e=>{ if (e.target.closest('.cc')){ e.stopPropagation(); openLang(); } }, true);
