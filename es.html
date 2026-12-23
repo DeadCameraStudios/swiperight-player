@@ -23,6 +23,8 @@ gtag('consent', 'default', {ad_storage:'granted', ad_user_data:'granted', ad_per
 <link rel="apple-touch-icon" href="icon-180.png?v=2">
 <link rel="alternate" hreflang="en" href="https://swiperight.film/">
 <link rel="alternate" hreflang="es" href="https://swiperight.film/es">
+<link rel="preload" as="image" href="/open-poster.webp" fetchpriority="high">
+<link rel="preload" as="image" href="/open-logo.webp">
 <link rel="manifest" href="manifest.json">
 <title>SWIPE RIGHT, La Serie // Un match lo enciende todo.</title>
 <meta name="description" content="Un match. Un robo a un banco. Sin vuelta atrás. Mira gratis los primeros 11 episodios.">
@@ -63,13 +65,55 @@ gtag('consent', 'default', {ad_storage:'granted', ad_user_data:'granted', ad_per
   .slide{position:relative;height:100vh;height:100dvh;width:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;cursor:pointer}
 
   /* Start cover (one tap needed: browsers block sound before a tap) */
-  #cover{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
-         background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.7));cursor:pointer}
-  .play{width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-        display:flex;align-items:center;justify-content:center;border:1.5px solid rgba(255,255,255,.5)}
-  .play::after{content:"";margin-left:6px;border-style:solid;border-width:16px 0 16px 26px;border-color:transparent transparent transparent #fff}
-  #cover small{font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
-  body.started #cover{display:none}
+  /* Opening screen: neon sign switches on, then slide right (or tap) to play with sound */
+@font-face{font-family:"SR Head";src:url(data:font/woff2;base64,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) format("woff2")}
+@font-face{font-family:"SR Wide";src:url(data:font/woff2;base64,d09GMgABAAAAAAUIABAAAAAACfQAAAStAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbgi4cKgZgP1NUQVRMAFwRCAqGAIRrATYCJAM4Cx4ABCAFhGgHIAwHGykIKB6D424pbTJZYri8HzeY4uFz7d9zk+w+2s9VDBKAFOlKYBxfpasMkCRVX5cf3tNeUKUzMndQ2oEoNkcT0hylr0H3SagB/vlhT1xOG9P2+ZjCgZRZP3ab1qAxJm1LLExoTaCAu0DKAguzQLTrPH/3SLLZzBnN139auuxagvv7BDpAEkInBIaWoqD7MvPLwewiLXaAmQL1v0Bc4IUOkCMQiqQvGdoEMQlHtpITFURWNHqyBkOMEBokD+F4bTuFFuoDy+uDNgDqd7OAMQAtYF59oKtv0erqQ5NMwER9o6k/wNz6UFffQX1rUX3bWkB92wYKC4rTFSYjjVZ6k96YyvqKcTpL4koljdKZ8XIqroMNbS6JRX/okd6jBgBHxew4BZnhAGwo/MSDJ7NT4biFtCX133HKHiQZQECag97EQpgQ+jJmQbEWeocTmxDgzpkmEUEgzol0G4JCUkxCIJbDJCBLUqgAECAhYxZMYBbcIWBcX9JaKEWGHEW09T9QO022fOVPrv863khDDdQDKfiZUf+bQBgHc4EZ4CuxBQAUQBKSJLcPKnWGxcfEhMD5cJmdmY0VjtsRrcpmolJHlBv0elMtPf8aC5Bp1w9QLrh6VUtsvnSNmH/lCjz9dPEqjl6/7K68Qm6lxPSOA55OnIROw6/78GtmnFCXm0O3E000hdNhCqNGiZsOFgGARCZOVphWaJX6KlOcwKqIckMCRwV6J8QrdZhtmmggtGgW5Dlct4Frdyrwu5EWxBw8IQRTogr4o9T1ien8Bmj4jR/UjfMDnzyqpGT1wEe/+epFCmoRHB2w6zStTOQ8rTZybiu9TsN27kphREXh8Wl0sXN4OhceweRGu5XuKXFWh5c6M9OG5UXNo3engOYbN/VApXZHR0XEXK5qcbBh1/KpiTrXJqcSdVFMTaN/+jTQfOtafWvuv7k/19xULdq9CLpHbhqHRIHf6v2rEfgJc6Pnbzzez23MbNVMud/MUbPdbh6zwFwV8SfHsvtH1yeeUeDuZrDu2/OyBzL8+mDo5pPS2wrJ+e4Foqi5LS5mrYYckXOhY14LyK9fk8aGRbCvoK0ZogpdAD4VDxfvS167fi3MH7RtTdUvFrYMblG752arkiPz3PxyEqc3wuUt21QAgCf/IZCYuJhhXmce/1WOYS/g08m1uQD8Pbbu17+7QbmKvUErgeC/w29Z+N8z4QU+bDwzQOWK//9yIljmQNCkQdDAMGjCD9CriddEMMPL6sAy7QZpdgBflxAY95LcLrjA9Vmg80G2FAXwC6AKKz1RJeNhosq2hdNgMaoas0OnbC2PrhIEDGM1qRDoYisdZR9U+YJF9F6zCog4Ya9OXcYRNGvURESihKFQSOWa8EgFOnWgkcrQOhiRigk6teCxRKQUo4iadBJMlCpynaiLUaxQoRo1n/cahRGC1ald84dqf04azFjqLwhpjPU8UimeEU8wGo9DynTKRKRCqj23zXMf71lhXoaxRAJafn0wfl2jUdrQBJQQYVdtnCzlsqVKJBDb9AfTdWAXVLNngFx6EULopYwjarLx0bo5RLQ2ivVSXUkorguqtFMQPgwDqhjJwPkf4/+s4YsAAA==) format("woff2")}
+#cover{position:fixed;inset:0;z-index:5;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overflow:hidden;background:#000;cursor:grab;outline:none}
+#cover.go{background:none;pointer-events:none}
+body.started #cover:not(.go){display:none}
+#o-card{position:absolute;inset:0;margin:auto;max-width:62dvh;overflow:hidden;background:#0b0a16;transform-origin:50% 112%;will-change:transform;isolation:isolate}
+#o-card *{pointer-events:none;box-sizing:border-box}
+#cover.go #o-card{transition:transform .42s cubic-bezier(.4,0,.8,.6)}
+#cover:not(.ready) *{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){#cover *{animation:none!important}}
+/* poster */
+.o-art{position:absolute;left:50%;top:-13.5dvh;height:106dvh;aspect-ratio:1280/1825;transform:translateX(-50.7%);background:url(/open-poster.webp) 0 0/100% 100%}
+.o-lamp{position:absolute;border-radius:50%;aspect-ratio:1;mix-blend-mode:screen;transform:translate(-50%,-50%)}
+.o-hl{width:26%;background:radial-gradient(closest-side,#ffecbecc,#ffbe7838 38%,transparent);animation:o-hl 3.6s ease-in-out infinite}
+.o-cr,.o-cb{width:24%;animation:o-cop 1s steps(1) infinite}.o-cr{background:radial-gradient(closest-side,#ff1e3cd9,transparent)}.o-cb{background:radial-gradient(closest-side,#325aff,transparent);animation-delay:-.5s}
+@keyframes o-hl{0%,100%{opacity:.5}50%{opacity:1}}@keyframes o-cop{0%{opacity:1}14%{opacity:.1}26%{opacity:1}42%,100%{opacity:0}}
+.o-sh,.o-spill{position:absolute;inset:0}
+.o-sh{background:linear-gradient(180deg,#0b0a16c9,transparent 10%,transparent 38%,#0a0814b0 48%,#0a0814b0 61%,transparent 71%,transparent 82%,#08060ee6 92%)}
+/* neon sign: switches on SWIPE, RIGHT, then the bunny */
+.o-spill{mix-blend-mode:screen;background:radial-gradient(88% 20% at 50% 53%,#ff2f5557,transparent)}
+.o-glow,.o-lg{position:absolute;left:50%;top:52%;width:116.8%;aspect-ratio:1740/648;transform:translate(-50%,-50%);z-index:5}
+.o-glow{mix-blend-mode:screen;z-index:4}
+.o-lg{filter:drop-shadow(0 0 1.5px #1c0610) drop-shadow(0 1px 3px #1c061099)}
+.o-p1{clip-path:inset(0 54.9% 0 0);animation:o-on .45s .1s both}
+.o-p3{clip-path:inset(0 0 0 57.6%);animation:o-on .45s .4s both}
+.o-p2{clip-path:inset(0 42.4% 0 45.1%);animation:o-on .45s .7s both,o-wink 9s 5s infinite}
+.o-glow,.o-spill{animation:o-glowon 1.05s .1s both,o-buzz 7s 2.5s infinite}
+@keyframes o-on{0%{opacity:.13}12%{opacity:1}18%{opacity:.2}28%{opacity:1}36%{opacity:.55}44%,100%{opacity:1}}
+@keyframes o-glowon{0%{opacity:0}9%{opacity:.4}12%{opacity:.1}18%{opacity:.36}34%{opacity:.36}40%{opacity:.72}44%{opacity:.5}50%{opacity:.7}62%{opacity:.7}70%{opacity:1}74%{opacity:.8}80%,100%{opacity:1}}
+@keyframes o-buzz{0%,48%,50%,53%,100%{opacity:1}49%{opacity:.7}51.5%{opacity:.8}}
+@keyframes o-wink{0%,3%,6%,100%{opacity:1}2%{opacity:.3}4.5%{opacity:.5}}
+.o-tag{position:absolute;left:17%;width:66%;height:auto;top:max(3.6dvh,env(safe-area-inset-top));z-index:6;filter:drop-shadow(0 1px 4px #000)}
+.o-sub{position:absolute;left:0;right:0;bottom:max(3.2dvh,env(safe-area-inset-bottom));text-align:center;z-index:6;font-size:min(3.9vw,2dvh);text-shadow:0 1px 8px #000}
+/* slide to play, 15% smaller than the first version (84% x 7.6dvh -> 71.4% x 6.46dvh) */
+.o-track{position:absolute;left:14.3%;right:14.3%;top:calc(58.9% + .57dvh);height:6.46dvh;z-index:6;border-radius:99px;background:#0c0814ad;border:1.5px solid #ffffff42;box-shadow:0 0 24px #ff2f5547,inset 0 0 16px #0009;-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);overflow:hidden;animation:o-rise .35s 1s both}
+@keyframes o-rise{from{opacity:0;transform:translateY(1.4dvh)}to{opacity:1;transform:none}}
+.o-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#ff2f5500,#ff2f55a6)}
+.o-knob{position:absolute;left:.47dvh;top:.47dvh;bottom:.47dvh;aspect-ratio:1.5;border-radius:99px;background:linear-gradient(180deg,#ff7a8a,#ff2f55);box-shadow:0 0 16px #ff2f55d0;display:flex;align-items:center;justify-content:center;animation:o-tug 3.4s ease-in-out 1.6s infinite}
+.o-knob svg{width:62%;overflow:visible}
+.o-knob path{stroke:#fff;stroke-width:6.5;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:.55;animation:o-ch 1.4s linear infinite}
+.o-knob path:nth-child(2){animation-delay:.16s}.o-knob path:nth-child(3){animation-delay:.32s}
+@keyframes o-ch{0%,60%,100%{opacity:.55}20%{opacity:1}}
+@keyframes o-tug{0%,68%,100%{transform:none}79%{transform:translateX(2.2dvh)}87%{transform:translateX(.34dvh)}93%{transform:translateX(1.2dvh)}}
+.o-track span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-left:21%;font:400 min(8.3vw,4.25dvh)/1 "SR Head",Impact,sans-serif;text-transform:uppercase;letter-spacing:.03em;transform:skewX(-10deg);background:linear-gradient(100deg,#ffffff8c 38%,#fff 50%,#ffffff8c 62%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:o-shim 2.6s linear infinite}
+@keyframes o-shim{from{background-position:130% 0}to{background-position:-30% 0}}
+.o-tag.es{left:0;right:0;width:auto;text-align:center;font:400 min(4.35vw,2.7dvh)/1 "SR Wide",Impact,sans-serif;text-transform:uppercase;white-space:nowrap}
+.o-sub{font-weight:600}
+@media (min-aspect-ratio:3/4){.o-track span{font-size:4.25dvh}.o-sub{font-size:2dvh}.o-tag.es{font-size:2.7dvh}}
 
   /* Paused indicator */
   #paused{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;display:none}
@@ -108,8 +152,13 @@ gtag('consent', 'default', {ad_storage:'granted', ad_user_data:'granted', ad_per
   #picker .name{font-weight:500;line-height:1.3;padding-right:10px}
   #picker .name b{font-weight:700}
   #picker button:hover,#picker a:hover{background:rgba(255,255,255,.08)}
-  #picker a.ig{margin-top:6px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12);border-radius:0 0 10px 10px}
-  #picker a.ig img{width:22px;height:22px;display:block}
+  #picker .fold .val{display:flex;align-items:center;gap:9px;font-weight:500;opacity:.7}
+  #picker .fold .val::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+  #picker .fold[aria-expanded=true] .val::after{transform:translateY(2px) rotate(225deg)}
+  #picker .opts{padding:0 0 6px 12px}
+  #picker .opts[hidden]{display:none}
+  #picker a.sp{margin-top:6px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12);border-radius:0 0 10px 10px}
+  #picker a.ext img{width:22px;height:22px;display:block}
   #picker a.pp{font-size:13px;font-weight:500;opacity:.7;padding-top:9px;padding-bottom:9px}
   #picker button.cur{background:var(--red)}
   #picker button .tag{font-size:12px;font-weight:700}
@@ -175,7 +224,16 @@ gtag('consent', 'default', {ad_storage:'granted', ad_user_data:'granted', ad_per
 <body>
 <div id="stage"><div class="frame"><video id="v" playsinline webkit-playsinline preload="auto"></video></div></div>
 <div id="feed"></div>
-<div id="cover" role="button" aria-label="Play"><div class="play"></div><small>Tap to watch</small></div>
+<div id="cover" role="button" tabindex="0">
+<div id="o-card">
+ <div class="o-art"><i class="o-lamp o-hl" style="left:25.7%;top:80.6%"></i><i class="o-lamp o-hl" style="left:51.4%;top:81.2%"></i><i class="o-lamp o-cr" style="left:69.5%;top:78%"></i><i class="o-lamp o-cb" style="left:74.5%;top:78%"></i></div>
+ <div class="o-sh"></div><div class="o-spill"></div>
+ 
+ <img class="o-glow" src="/open-glow.webp" draggable="false" alt=""><img class="o-lg o-p1" src="/open-logo.webp" draggable="false" alt="SWIPE RIGHT"><img class="o-lg o-p2" src="/open-logo.webp" draggable="false" alt=""><img class="o-lg o-p3" src="/open-logo.webp" draggable="false" alt="">
+ <div class="o-track"><i class="o-fill"></i><b class="o-knob"><svg viewBox="0 0 78 25"><path d="M8 2l12 10.5L8 23"/><path d="M34 2l12 10.5L34 23"/><path d="M60 2l12 10.5L60 23"/></svg></b><span></span></div>
+ <div class="o-sub"></div>
+</div>
+</div>
 <div id="paused"><div class="play"></div></div>
 <button id="snd" aria-label="Sound"><span class="ico">🔊</span><span class="lbl">Tap for sound</span></button>
 <div id="bar"><div class="track"><i></i></div></div>
@@ -192,7 +250,6 @@ const LANG = (QL === 'es' || QL === 'en') ? QL : PAGE_ES ? 'es' : (LS.get('lang'
 if (QL || PAGE_ES) LS.set('lang', LANG);
 document.documentElement.lang = LANG;
 const T = (en, es) => LANG === 'es' ? es : en;
-document.querySelector('#cover small').textContent = T('Tap to watch', 'Toca para ver');
 document.querySelector('#snd .lbl').textContent = T('Tap for sound', 'Toca para activar el sonido');
 /* ===== Config ===== */
 const VIDEO_BASE = "https://media.swiperight.film/";        // where ep00.mp4 ... ep10.mp4 live
@@ -336,13 +393,57 @@ feed.addEventListener('click', e=>{
 }, true);
 addEventListener('pointermove', e=>{ if (e.pointerType === 'mouse' && started) showHead(); });
 
-/* First tap: start with sound (the only tap a viewer ever needs) */
-document.getElementById('cover').addEventListener('click', ()=>{
-  started = true; B.classList.add('started');
-  v.muted = false;
-  track('watch_start', {episode: +current.dataset.num || 0});
-  show(current);
-});
+/* Opening screen: slide right, tap, or press Enter / Space / Right arrow. This gesture is what lets the browser play with sound */
+(()=>{
+  const cover = document.getElementById('cover'), card = document.getElementById('o-card'), track_ = card.querySelector('.o-track');
+  const knob = track_.querySelector('.o-knob'), fill = track_.querySelector('.o-fill'), word = track_.querySelector('span');
+  card.insertAdjacentHTML('beforeend', LANG === 'es' ? '<div class="o-tag es">Un match lo enciende todo</div>' : '<img class="o-tag" src="/open-tagline.webp" draggable="false" alt="One match ignites everything">');
+  word.textContent = T('to play', 'para ver');
+  card.querySelector('.o-sub').textContent = T('The Series. First 11 episodes free.', 'La Serie. Primeros 11 episodios gratis.');
+  cover.setAttribute('aria-label', T('Slide right or tap to play', 'Desliza a la derecha o toca para ver'));
+  // The sign switches on once its pictures are in (or after 2.5s on a slow connection)
+  const pics = ['/open-poster.webp','/open-logo.webp','/open-glow.webp'].map(u=>new Promise(r=>{ const i = new Image(); i.onload = i.onerror = r; i.src = u; }));
+  Promise.race([Promise.all(pics), new Promise(r=>setTimeout(r, 2500))]).then(()=> cover.classList.add('ready'));
+  let x0 = 0, y0 = 0, dx = 0, kx = 0, t0 = 0, on = false, moved = false;
+  const max = ()=> track_.clientWidth - knob.offsetWidth - knob.offsetLeft * 2;
+  function begin(){
+    if (started) return;
+    on = false; cover.classList.add('ready','go');
+    started = true; B.classList.add('started');
+    v.muted = false;
+    track('watch_start', {episode: +current.dataset.num || 0});
+    show(current);                                   // must run inside the gesture, or browsers block the sound
+    knob.style.animation = 'none'; knob.style.transition = fill.style.transition = 'all .18s ease-out';
+    knob.style.transform = `translateX(${max()}px)`; fill.style.width = '100%'; word.style.opacity = 0;
+    setTimeout(()=>{ card.style.transform = `translateX(${Math.max(innerWidth, card.offsetWidth * 2) * 1.15}px) rotate(17deg)`; }, 190);
+    setTimeout(()=> cover.classList.remove('go'), 640);
+  }
+  const down = (x, y)=>{ if (started) return; on = true; moved = false; x0 = x; y0 = y; dx = kx = 0; t0 = Date.now(); };
+  const move = x =>{
+    if (!on) return;
+    dx = x - x0; if (Math.abs(dx) > 8) moved = true;
+    const m = max(); kx = Math.max(0, Math.min(m, dx));
+    knob.style.animation = 'none'; knob.style.transition = fill.style.transition = 'none';
+    knob.style.transform = `translateX(${kx}px)`; fill.style.width = (kx + knob.offsetWidth) + 'px'; word.style.opacity = Math.max(0, 1 - kx / m * 1.6);
+  };
+  const up = y =>{
+    if (!on) return; on = false;
+    const fast = dx / Math.max(1, Date.now() - t0) > .45, tap = Math.abs(dx) < 9 && Math.abs(y - y0) < 9;
+    if (kx > max() * .55 || (dx > 30 && fast) || tap) return begin();
+    moved = true;
+    knob.style.transition = fill.style.transition = 'all .3s'; knob.style.transform = ''; fill.style.width = '0'; word.style.opacity = '';
+    setTimeout(()=>{ if (!on && !started){ knob.style.animation = ''; knob.style.transition = fill.style.transition = ''; } }, 320);
+  };
+  cover.addEventListener('touchstart', e=> down(e.touches[0].clientX, e.touches[0].clientY), {passive:true});
+  cover.addEventListener('touchmove', e=>{ e.preventDefault(); move(e.touches[0].clientX); }, {passive:false});
+  cover.addEventListener('touchend', e=>{ e.preventDefault(); up(e.changedTouches[0].clientY); });
+  cover.addEventListener('touchcancel', ()=>{ dx = 10; kx = 0; up(y0 + 99); });
+  cover.addEventListener('mousedown', e=>{ if (e.button === 0){ e.preventDefault(); down(e.clientX, e.clientY); } });
+  addEventListener('mousemove', e=> move(e.clientX));
+  addEventListener('mouseup', e=> up(e.clientY));
+  cover.addEventListener('click', ()=>{ if (!moved) begin(); });   // screen readers and other assistive taps
+  addEventListener('keydown', e=>{ if (!started && !B.classList.contains('picking') && ['Enter',' ','ArrowRight'].includes(e.key)){ e.preventDefault(); e.stopImmediatePropagation(); begin(); } }, true);
+})();
 
 /* Tap the video to pause / resume */
 slides.forEach(s=> s.addEventListener('click', ()=>{ if (!started) return; if (v.paused) playWithSound(); else v.pause(); }));
@@ -545,15 +646,24 @@ v.addEventListener('loadstart', loadSubs);
 loadSubs();
 function openLang(){
   const row = (k,val,label,on)=>`<button data-${k}="${val}" class="${on?'cur':''}">${label}<span class="tag">${on?'✓':''}</span></button>`;
-  panel.innerHTML = `<div class="sec">${T('Subtitles','Subtítulos')}</div>` + row('sub','off',T('Off','Desactivados'),subLang==='off') + row('sub','es','Español',subLang==='es') + row('sub','en','English',subLang==='en')
-    + `<div class="sec">${T('Site language','Idioma del sitio')}</div>` + row('site','es','Español',LANG==='es') + row('site','en','English',LANG==='en')
-    + `<a class="ig" href="https://www.instagram.com/deadcamerastudios/" target="_blank" rel="noopener"><span>${T('Follow Us','Síguenos')}</span><img src="/instagram.svg" alt="Instagram" width="22" height="22"></a>`
+  const fold = (id,label,val,rows)=>`<button class="fold" aria-expanded="false" aria-controls="${id}"><span>${label}</span><span class="val">${val}</span></button><div class="opts" id="${id}" hidden>${rows}</div>`;
+  const NAME = {off:T('Off','Desactivados'), es:'Español', en:'English'};
+  panel.innerHTML = fold('m-lang', T('Language','Idioma'), NAME[LANG], row('site','en','English',LANG==='en') + row('site','es','Español',LANG==='es'))
+    + fold('m-subs', T('Subtitles','Subtítulos'), NAME[subLang], ['off','en','es'].map(k=>row('sub',k,NAME[k],subLang===k)).join(''))
+    + `<a class="ext sp" href="https://open.spotify.com/album/3rOTJuKcmsOVoPMdtsLioU" target="_blank" rel="noopener"><span>${T('Soundtrack','Banda sonora')}</span><img src="/spotify.svg" alt="Spotify" width="22" height="22"></a>`
+    + `<a class="ext" href="https://www.instagram.com/deadcamerastudios/" target="_blank" rel="noopener"><span>${T('Follow Us','Síguenos')}</span><img src="/instagram.svg?v=2" alt="Instagram" width="22" height="22"></a>`
     + `<a class="pp" href="/privacy?lang=${LANG}">${T('Privacy','Privacidad')}</a>`;
   B.classList.add('picking');
 }
 feed.addEventListener('click', e=>{ if (e.target.closest('.cc')){ e.stopPropagation(); openLang(); } }, true);
 panel.addEventListener('click', e=>{
-  if (e.target.closest('.ig')){ v.pause(); closePicker(); return; }
+  if (e.target.closest('.ext')){ v.pause(); closePicker(); return; }
+  const f = e.target.closest('.fold');
+  if (f){                                              // one section open at a time
+    const open = f.getAttribute('aria-expanded') !== 'true';
+    panel.querySelectorAll('.fold').forEach(b=>{ const on = b === f && open; b.setAttribute('aria-expanded', on); b.nextElementSibling.hidden = !on; });
+    return;
+  }
   const s = e.target.closest('button[data-sub]'), l = e.target.closest('button[data-site]');
   if (s){ subLang = s.dataset.sub; LS.set('subs', subLang); closePicker(); loadSubs(); }
   if (l){ closePicker(); if (l.dataset.site !== LANG){ LS.set('lang', l.dataset.site); LS.set('subs', l.dataset.site === 'es' ? 'es' : 'off'); location.href = '/?lang=' + l.dataset.site + '#ep=' + (current.dataset.num || 0); } }
